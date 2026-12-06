@@ -1,0 +1,62 @@
+export default {
+  'planning.customers.title': 'Ordonnateurs et destinataires',
+  'planning.customers.card': 'Fiche ordonnateur ou destinataire',
+  'planning.customers.new': 'Nouvelle fiche',
+  'planning.customers.loadingList': 'Chargement des fiches…',
+  'planning.customers.noResults': 'Aucun ordonnateur ni destinataire.',
+  'planning.customers.noSearchResults': 'Aucune fiche ne correspond à « {query} ».',
+  'planning.customers.saveSuccess': 'Fiche enregistrée.',
+  'planning.customers.saveError': "La fiche n'a pas pu être enregistrée.",
+  'planning.customers.createError': "La fiche n'a pas pu être créée.",
+  'planning.customers.deleteError': "La fiche n'a pas pu être supprimée.",
+  'planning.customers.confirmDelete': 'Supprimer la fiche',
+  'planning.customers.confirmDeleteMsg': 'La fiche « {name} » sera définitivement supprimée.',
+
+  'planning.customers.search.all': 'N°, nom, ville ou contact',
+
+  'planning.customers.col.no': 'N°',
+  'planning.customers.col.name': 'Nom',
+  'planning.customers.col.isOrderer': 'Ordonnateur',
+  'planning.customers.col.isRecipient': 'Destinataire',
+  'planning.customers.col.nature': 'Nature',
+  'planning.customers.col.address': 'Adresse',
+  'planning.customers.col.city': 'Ville',
+  'planning.customers.col.contactName': 'Contact',
+  'planning.customers.col.phone': 'Téléphone',
+  'planning.customers.col.email': 'E-mail',
+  'planning.customers.col.notificationChannel': 'Canal des notifications',
+  'planning.customers.col.active': 'Actif',
+  'planning.customers.col.deliveryPointCount': 'Points de livraison',
+
+  'planning.customers.form.general': 'Général',
+  'planning.customers.form.contact': 'Contact et notifications',
+  'planning.customers.form.no': 'N°',
+  'planning.customers.form.name': 'Nom',
+  'planning.customers.form.isOrderer': 'Ordonnateur',
+  'planning.customers.form.isOrdererHint': 'Passe des commandes de transport.',
+  'planning.customers.form.isRecipient': 'Destinataire',
+  'planning.customers.form.isRecipientHint':
+    'Reçoit des livraisons ; ses points de livraison se gèrent à part.',
+  'planning.customers.form.nature': 'Nature',
+  'planning.customers.form.natureHint': 'Un service interne ne se facture pas.',
+  'planning.customers.form.address': 'Adresse',
+  'planning.customers.form.city': 'Ville',
+  'planning.customers.form.contactName': 'Contact',
+  'planning.customers.form.phone': 'Téléphone',
+  'planning.customers.form.email': 'E-mail',
+  'planning.customers.form.notificationChannel': 'Mode de notification',
+  'planning.customers.form.notificationChannelHint':
+    "Parmi les canaux mis à disposition. Le SMS, l'appel et WhatsApp demandent un téléphone, l'e-mail une adresse.",
+  'planning.customers.form.active': 'Actif',
+  'planning.customers.issue.noRole': 'Cochez ordonnateur, destinataire, ou les deux.',
+  'planning.customers.issue.channelNeedsPhone':
+    "Le SMS, l'appel et WhatsApp demandent un numéro de téléphone.",
+  'planning.customers.issue.channelNeedsEmail': "L'e-mail demande une adresse e-mail.",
+  'planning.customers.form.preferences': 'Préférences du destinataire',
+  'planning.customers.form.preferencesHint':
+    "Elles sont reprises sur chaque nouvelle commande de ce destinataire, où elles restent modifiables tant que la commande n'est pas planifiée.",
+  'planning.customers.form.preferredSlot': 'Créneau de livraison préféré',
+  'planning.customers.form.confirmationRequired': 'Confirmation de disponibilité requise',
+  'planning.customers.form.confirmationRequiredHint':
+    "Si non, la ligne passe directement à confirmée quand l'ordre est planifié."
+}

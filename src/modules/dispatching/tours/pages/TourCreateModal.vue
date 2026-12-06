@@ -28,6 +28,7 @@ const { isSaving, saveError, validationErrors, createItem } = useEntityCreate({
     :banner-label="t('dispatching.tour.new')"
     :create-label="t('common.save')"
     :is-saving="isSaving"
+    :create-disabled="!formRef?.isComplete"
     :save-error="saveError"
     @close="emit('close')"
     @create="createItem"

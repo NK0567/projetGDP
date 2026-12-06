@@ -73,7 +73,7 @@ export async function playDispatchingDemo(server: MockServer): Promise<void> {
   const third = await makeTour(
     'Stations Andraharo, gazole',
     1,
-    ['DL-2026-0024', 'DL-2026-0025'],
+    ['DL-2026-0024'],
     [['VEH-002', 'VEH-023']],
     3
   )
@@ -86,7 +86,7 @@ export async function playDispatchingDemo(server: MockServer): Promise<void> {
   const fourth = await makeTour(
     'Tournée du matin, chargée et confirmée',
     0,
-    ['DL-2026-0026', 'DL-2026-0027'],
+    ['DL-2026-0026'],
     [['VEH-003', 'VEH-021']],
     4
   )
@@ -135,7 +135,7 @@ export async function playDispatchingDemo(server: MockServer): Promise<void> {
     }
   }
 
-  // Unitary bons: one issued, one confirmed with invoice, one cancelled by an incident.
+  // Unitary bons: one issued (to cancel or confirm live) and one confirmed with invoice.
   const unitary = async (requestNo: string, quantity?: number) => {
     const reply = await send('post', '/dispatching/bons/unitary', { requestNo, quantity })
     return (reply?.data.data as { no?: string } | undefined)?.no ?? null
@@ -163,26 +163,5 @@ export async function playDispatchingDemo(server: MockServer): Promise<void> {
     await send('post', `/dispatching/bons/unitary/${confirmed}/confirm`, { invoice: true })
   }
 
-  const cancelled = await unitary('DL-2026-0030')
-  if (cancelled) {
-    const lists = (await send('get', '/dispatching/bons/incident-lists'))?.data.data as
-      | {
-          incidentTypes: { no: string }[]
-          reasonTypes?: { no: string }[]
-          reasonCodes: { no: string; reasonTypeNo: string }[]
-        }
-      | undefined
-    const code = lists?.reasonCodes[0]
-    const type = lists?.incidentTypes.find((item) => item.no === 'INC-CANCEL')
-    if (code && type) {
-      await send('post', `/dispatching/bons/unitary/${cancelled}/incident`, {
-        incidentTypeNo: type.no,
-        reasonTypeNo: code.reasonTypeNo,
-        reasonCodeNo: code.no,
-        comment: 'Camion en panne à l’entrée du dépôt',
-        cancelBon: true
-      })
-    }
-  }
   // DL-2026-0031 (pickup) is left without a bon so « Créer un enlèvement » can be shown live.
 }

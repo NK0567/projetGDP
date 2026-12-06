@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { FilterFieldDef } from '@/components/shared/AdvancedFilterPanel.vue'
 import type { TableColumn } from '@/components/shared/SortableTableHeader.vue'
@@ -17,7 +17,8 @@ const { t } = useI18n()
 const store = useTourStore()
 const { formatDateTime, formatDate, optionLabel, formatDecimal } = useListCellFormatters()
 
-const STATUS_VIEWS = ['entry', 'dispatched', 'validated', 'confirmed'] as const
+/* The tabs of the application: « Tournées actives » opens first, « Tournées validées » follows. */
+const STATUS_VIEWS = ['active', 'entry', 'dispatched', 'validated', 'confirmed'] as const
 
 const searchColumnOptions = computed<{ value: TourSearchColumn; label: string }[]>(() => [
   { value: 'no,description,depotName,plates', label: t('dispatching.tour.search.all') },
@@ -43,22 +44,28 @@ const tableColumns = computed<TableColumn[]>(() => [
     minW: '130px',
     formatter: optionLabel('tourStatus')
   },
-  { sortKey: 'description', label: t('dispatching.tour.col.description'), minW: '240px' },
+  {
+    sortKey: 'createdAt',
+    label: t('dispatching.tour.col.createdAt'),
+    minW: '150px',
+    formatter: formatDateTime
+  },
+  {
+    sortKey: 'validUntil',
+    label: t('dispatching.tour.col.validUntil'),
+    minW: '130px',
+    formatter: formatDate
+  },
   { sortKey: 'depotName', label: t('dispatching.tour.col.depotName'), minW: '200px' },
+  { sortKey: 'description', label: t('dispatching.tour.col.description'), minW: '240px' },
   {
     sortKey: 'loadingDate',
     label: t('dispatching.tour.col.loadingDate'),
     minW: '120px',
     formatter: formatDate
   },
-  {
-    sortKey: 'validUntil',
-    label: t('dispatching.tour.col.validUntil'),
-    minW: '130px',
-    defaultHidden: true,
-    formatter: formatDate
-  },
   { sortKey: 'region', label: t('dispatching.tour.col.region'), minW: '150px' },
+  { sortKey: 'createdBy', label: t('dispatching.tour.col.createdBy'), minW: '120px' },
   {
     sortKey: 'requestCount',
     label: t('dispatching.tour.col.requestCount'),
@@ -188,7 +195,7 @@ const {
   onUpdateUserFilters,
   onReorderColumns
 } = useListPage<TourApi, TourSearchColumn>({
-  tableId: 'dispatching-tours',
+  tableId: 'dispatching-tours-v2',
   feature: 'DISPATCHTOUR',
   store,
   columns: tableColumns,
@@ -205,17 +212,31 @@ const listViewOptions = computed(() => [
     label: t(`dispatching.tour.view.${status}`)
   }))
 ])
-const listView = computed(
-  () =>
+const VIEW_FIELDS = ['status', 'tab']
+const listView = computed(() => {
+  const tab = store.userFilters.find((filter) => filter.field === 'tab')?.value as
+    | string
+    | undefined
+  if (tab === 'active') return 'active'
+  return (
     (store.userFilters.find((filter) => filter.field === 'status')?.value as string | undefined) ??
     'all'
-)
-function setListView(value: string) {
-  const others = store.userFilters.filter((filter) => filter.field !== 'status')
-  onUpdateUserFilters(
-    value === 'all' ? others : [...others, { field: 'status', valueType: 'string', value }]
   )
+})
+function setListView(value: string) {
+  const others = store.userFilters.filter((filter) => !VIEW_FIELDS.includes(filter.field))
+  const view =
+    value === 'all'
+      ? []
+      : value === 'active'
+        ? [{ field: 'tab', valueType: 'string' as const, value: 'active' }]
+        : [{ field: 'status', valueType: 'string' as const, value }]
+  onUpdateUserFilters([...others, ...view])
 }
+/* « Tournées actives » is the tab that opens by default; a view chosen before stays as it was. */
+onMounted(() => {
+  if (!store.userFilters.some((filter) => VIEW_FIELDS.includes(filter.field))) setListView('active')
+})
 </script>
 
 <template>

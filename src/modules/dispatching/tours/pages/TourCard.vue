@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ListChecks, Printer } from '@lucide/vue'
+import { ListChecks, PackageCheck, Printer } from '@lucide/vue'
+import { apiErrorMessage } from '@/core/api/apiError'
 import type { CardOpenMode } from '@/composables/cardOpenMode'
 import { useEntityCard } from '@/composables/useEntityCard'
 import { usePermissions } from '@/composables/usePermissions'
@@ -91,6 +92,35 @@ const pageTitle = computed(() =>
 )
 
 const planning = ref(false)
+
+/* « Valider » belongs to the card of a dispatched tour: after a confirmation the tour is validated,
+ * the bons are issued and the tour is frozen. What the trucks cannot take stays waiting (partial
+ * delivery): only the other checks block. */
+const NON_BLOCKING = ['allPlaced', 'capacity']
+const canValidate = computed(
+  () =>
+    item.value?.status === 'dispatched' &&
+    !!item.value.plan.length &&
+    item.value.checks
+      .filter((check) => !NON_BLOCKING.includes(check.code))
+      .every((check) => check.ok)
+)
+const asking = ref(false)
+const validating = ref(false)
+async function validateTour() {
+  if (!item.value) return
+  validating.value = true
+  try {
+    const tour = await tourService.validate(item.value.no)
+    asking.value = false
+    onPlanChanged(tour)
+  } catch (cause) {
+    asking.value = false
+    saveError.value = apiErrorMessage(cause, t('dispatching.tour.saveError'))
+  } finally {
+    validating.value = false
+  }
+}
 function onPlanChanged(tour: TourApi) {
   store.setCurrentItem(tour)
   void store.fetchItems(store.pagination.page, store.pagination.limit)
@@ -139,10 +169,10 @@ const planRows = computed(() =>
     :current-no="item?.no ?? null"
     :has-prev="hasPrev"
     :has-next="hasNext"
-    :show-edit="canUpdate && !!item && !frozen"
+    :show-edit="canUpdate && item?.status === 'entry'"
     :show-title-new-button="canInsert"
     :has-unsaved-changes="isFormDirty"
-    :can-save="isFormDirty"
+    :can-save="isFormDirty && !!formRef?.isComplete"
     @close="emit('close')"
     @save="saveItem"
     @enter-edit="enterEditMode"
@@ -157,9 +187,16 @@ const planRows = computed(() =>
       <TourStatusPill v-if="item" :status="item.status" />
     </template>
     <template v-if="item && !isEditMode && !isFormDirty" #action-buttons>
+      <!-- By status (meeting of 6 December): En saisie has « Planifier » (and the pencil to modify);
+           Dispatchée has « Voir le dispatching » and « Valider »; once validated, « Voir le plan ». -->
       <button
         type="button"
-        class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium text-primary-foreground bg-primary rounded hover:opacity-90 transition disabled:opacity-50"
+        class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium rounded transition disabled:opacity-50"
+        :class="
+          item.status === 'dispatched'
+            ? 'border border-border text-card-foreground hover:bg-accent'
+            : 'text-primary-foreground bg-primary hover:opacity-90'
+        "
         :disabled="isSaving || (!frozen && (!item.requestNos.length || !item.vehicles.length))"
         :title="
           !frozen && (!item.requestNos.length || !item.vehicles.length)
@@ -170,7 +207,24 @@ const planRows = computed(() =>
         @click="planning = true"
       >
         <ListChecks class="w-4 h-4" />
-        {{ frozen ? t('dispatching.tour.seePlan') : t('dispatching.tour.plan') }}
+        {{
+          frozen
+            ? t('dispatching.tour.seePlan')
+            : item.status === 'dispatched'
+              ? t('dispatching.tour.seeDispatching')
+              : t('dispatching.tour.plan')
+        }}
+      </button>
+      <button
+        v-if="item.status === 'dispatched' && canUpdate"
+        type="button"
+        class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium text-primary-foreground bg-primary rounded hover:opacity-90 transition disabled:opacity-50"
+        :disabled="isSaving || !canValidate"
+        :title="!canValidate ? t('dispatching.tour.validateHint') : undefined"
+        data-testid="tour-validate"
+        @click="asking = true"
+      >
+        <PackageCheck class="w-4 h-4" /> {{ t('dispatching.tour.validate') }}
       </button>
       <template v-if="frozen">
         <button
@@ -267,6 +321,18 @@ const planRows = computed(() =>
     :kind="printing ?? 'be'"
     :tour-no="item.no"
     @close="printing = null"
+  />
+
+  <ConfirmDialog
+    :open="asking"
+    :title="t('dispatching.tour.validate')"
+    :message="t('dispatching.tour.validateAsk')"
+    confirm-first
+    :confirm-label="t('common.yes')"
+    :cancel-label="t('common.no')"
+    :loading="validating"
+    @confirm="validateTour"
+    @cancel="asking = false"
   />
 
   <TourPlanningDialog

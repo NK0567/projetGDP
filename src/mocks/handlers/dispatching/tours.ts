@@ -33,7 +33,7 @@ import { isUsable } from '@/modules/fleet/vehicles/domain/vehicleStatus'
 import { driverIneligibility } from '@/modules/fleet/drivers/domain/driver'
 import { DISPATCHING_MESSAGES } from './messages'
 import { registerListAndExport } from './listing'
-import { requestPlace } from '../planning/perimeter'
+import { requestPlace, visibleTo } from '../planning/perimeter'
 import { splitDeliveryRequest } from '../planning/deliveryRequests'
 import { createPlannedOrder, goodsCarriers, serving } from '../planning/transportOrders'
 import { nowIsoDateTime } from '@/utils/date'
@@ -792,9 +792,16 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
   registerListAndExport(router, {
     basePath: BASE,
     feature: FEATURE,
-    rows: () =>
+    rows: (request) =>
       db.tours
         .all()
+        // The user only sees the depots and the regions he is assigned to (GU, planification).
+        .filter((row) =>
+          visibleTo(db, sessionUser(request).code, {
+            siteNos: [row.depotSiteNo],
+            regions: row.region ? [row.region] : []
+          })
+        )
         .sort((a, b) => a.no.localeCompare(b.no))
         .map((row) => {
           const tour = preparationApi(db, row)
@@ -802,6 +809,8 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
             ...tour,
             // The statuses that ask for the most action come first (meeting of 4 December).
             statusRank: STATUS_ACTION_ORDER.indexOf(tour.status),
+            // The tabs of the application: « Tournées actives » (the default one) and the rest.
+            tab: tour.status === 'entry' || tour.status === 'dispatched' ? 'active' : 'closed',
             vehicleCount: tour.vehicles.length,
             requestCount: tour.requestNos.length,
             quantityL: tour.totals.quantityL,
@@ -815,20 +824,28 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
 
   router.get(`${BASE}/options`, { feature: FEATURE, action: 'read' }, (request) => {
     const except = request.query?.except ? String(request.query.except) : null
+    const perimeter = db.perimeters.find(sessionUser(request).code)
+    const allowedDepot = (no: string, region: string) =>
+      !perimeter ||
+      (!perimeter.depotNos.length && !perimeter.regions.length) ||
+      perimeter.depotNos.includes(no) ||
+      perimeter.regions.includes(region)
     const types = new Map(db.vehicleTypes.all().map((type) => [type.no, type]))
     const statuses = vehicleStatuses(db)
     const links = activeLinks(db)
     const options: TourOptionsApi = {
       depots: db.sites
         .all()
-        .filter((site) => site.siteTypeNo === 'DEPOT')
+        .filter((site) => site.siteTypeNo === 'DEPOT' && allowedDepot(site.no, site.region))
         .map((site) => ({ no: site.no, name: site.name, region: site.region })),
       regions: [
         ...new Set(
           db.sites
             .all()
             .map((site) => site.region)
-            .filter((r) => r)
+            .filter(
+              (r) => r && (!perimeter || !perimeter.regions.length || perimeter.regions.includes(r))
+            )
         )
       ].sort(),
       requests: db.deliveryRequests

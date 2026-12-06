@@ -331,19 +331,7 @@ const SEED: SeedRow[] = [
     deliveryMode: 'tour'
   },
   {
-    ...request('DL-2026-0025', 'CLI-010', 'DP-011', 'PRD-008', 8000, null, '2026-09-08', ''),
-    transportOrderNo: null,
-    origin: 'request',
-    deliveryMode: 'tour'
-  },
-  {
     ...request('DL-2026-0026', 'CLI-010', 'DP-011', 'PRD-006', 8000, null, '2026-09-05', ''),
-    transportOrderNo: null,
-    origin: 'request',
-    deliveryMode: 'tour'
-  },
-  {
-    ...request('DL-2026-0027', 'CLI-010', 'DP-012', 'PRD-007', 10000, null, '2026-09-05', ''),
     transportOrderNo: null,
     origin: 'request',
     deliveryMode: 'tour'
@@ -361,12 +349,6 @@ const SEED: SeedRow[] = [
     deliveryMode: 'pipeline'
   },
   {
-    ...request('DL-2026-0030', 'CLI-011', 'DP-014', 'PRD-007', 5000, null, '2026-09-08', ''),
-    transportOrderNo: null,
-    origin: 'request',
-    deliveryMode: 'pickup'
-  },
-  {
     ...request('DL-2026-0031', 'CLI-011', 'DP-014', 'PRD-006', 8000, null, '2026-09-09', ''),
     transportOrderNo: null,
     origin: 'request',
@@ -377,36 +359,6 @@ const SEED: SeedRow[] = [
     transportOrderNo: null,
     origin: 'request',
     deliveryMode: 'consumption'
-  },
-  {
-    ...request('DL-2026-0033', 'CLI-010', 'DP-011', 'PRD-006', 12000, null, '2026-09-08', ''),
-    transportOrderNo: null,
-    origin: 'request',
-    deliveryMode: 'tour'
-  },
-  {
-    ...request('DL-2026-0034', 'CLI-010', 'DP-012', 'PRD-007', 8000, null, '2026-09-08', ''),
-    transportOrderNo: null,
-    origin: 'request',
-    deliveryMode: 'tour'
-  },
-  {
-    ...request('DL-2026-0035', 'CLI-011', 'DP-014', 'PRD-006', 6000, null, '2026-09-09', ''),
-    transportOrderNo: null,
-    origin: 'request',
-    deliveryMode: 'tour'
-  },
-  {
-    ...request('DL-2026-0036', 'CLI-010', 'DP-013', 'PRD-008', 5000, null, '2026-09-09', ''),
-    transportOrderNo: null,
-    origin: 'request',
-    deliveryMode: 'tour'
-  },
-  {
-    ...request('DL-2026-0037', 'CLI-010', 'DP-011', 'PRD-006', 20000, null, '2026-09-10', ''),
-    transportOrderNo: null,
-    origin: 'request',
-    deliveryMode: 'tour'
   }
 ]
 

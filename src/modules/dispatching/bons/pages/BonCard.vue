@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { AlertTriangle, PackageCheck, Printer } from '@lucide/vue'
 import type { SubListColumn } from '@/components/shared/RecordSubList.vue'
 import { apiErrorMessage } from '@/core/api/apiError'
@@ -12,7 +13,6 @@ import { formatDateTime, formatNumber } from '@/utils/format'
 import { pickupApi } from '@/modules/planning/loading/api/pickupApi'
 import PickupConfirmDialog from '@/modules/planning/loading/components/PickupConfirmDialog.vue'
 import type { PickupEntryInput, PickupNoteApi } from '@/modules/planning/loading/types/pickup.types'
-import PrintRequestDialog from '../../print/components/PrintRequestDialog.vue'
 import BonForm from '../components/BonForm.vue'
 import BonIncidentDialog from '../components/BonIncidentDialog.vue'
 import BonStatusPill from '../components/BonStatusPill.vue'
@@ -29,6 +29,7 @@ const emit = defineEmits<{ close: []; create: [] }>()
 
 const { t } = useI18n()
 const store = useBonStore()
+const router = useRouter()
 const { canInsert, canUpdate: canUpdateBon } = usePermissions('DISPATCHBON')
 const { canUpdate: canOperate } = usePermissions('LOADING')
 const formRef = ref<EntityFormExpose | null>(null)
@@ -128,14 +129,6 @@ async function run(step: () => Promise<unknown>) {
   }
 }
 
-/* ---- Imprimer: the bon d'enlèvement or the bon de livraison PBL et FO of this bon ---- */
-const printMenu = ref(false)
-const printing = ref<'be' | 'bl' | null>(null)
-function openPrint(kind: 'be' | 'bl') {
-  printMenu.value = false
-  printing.value = kind
-}
-
 /* ---- Valider...: a bon of a tour confirms the pickup; a bon of one order asks about the invoice ---- */
 const validating = ref(false)
 const invoice = ref(false)
@@ -208,7 +201,14 @@ const actions = computed<BonAction[]>(() => {
       label: t('planning.pickup.print'),
       icon: Printer,
       group: 'main',
-      run: () => (printMenu.value = !printMenu.value)
+      // The guide prints from the tour: Imprimer leads to the card of the tour, where Imprimer BEs,
+      // Imprimer BLs and Imprimer le programme are. A bon outside a tour has no print of its own.
+      hidden: bon.kind !== 'tour' || !bon.tourNo,
+      run: () =>
+        void router.push({
+          path: '/dispatching/tours',
+          query: { no: bon.tourNo, cardMode: 'view' }
+        })
     },
     {
       key: 'incident',
@@ -347,27 +347,6 @@ const showActions = computed(() => !!item.value && !isEditMode.value && !isFormD
               <component :is="action.icon" class="w-4 h-4" />
               {{ action.label }}
             </button>
-            <div
-              v-if="action.key === 'print' && printMenu"
-              class="absolute left-0 top-full mt-1 z-20 min-w-56 rounded border border-border bg-card shadow-md py-1"
-            >
-              <button
-                type="button"
-                class="cursor-pointer block w-full text-left px-3 py-1.5 text-sm hover:bg-accent"
-                data-testid="bon-print-be"
-                @click="openPrint('be')"
-              >
-                {{ t('dispatching.print.dialog.be') }}
-              </button>
-              <button
-                type="button"
-                class="cursor-pointer block w-full text-left px-3 py-1.5 text-sm hover:bg-accent"
-                data-testid="bon-print-bl"
-                @click="openPrint('bl')"
-              >
-                {{ t('dispatching.print.dialog.bl') }}
-              </button>
-            </div>
           </div>
         </template>
       </div>
@@ -424,15 +403,6 @@ const showActions = computed(() => !!item.value && !isEditMode.value && !isFormD
       </BonForm>
     </template>
   </CardModalShell>
-
-  <PrintRequestDialog
-    v-if="item"
-    :open="printing !== null"
-    :kind="printing ?? 'be'"
-    :tour-no="item.tourNo"
-    :bon-no="item.no"
-    @close="printing = null"
-  />
 
   <PickupConfirmDialog
     :note="confirming"

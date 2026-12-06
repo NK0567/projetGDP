@@ -76,9 +76,11 @@ export default {
   'dispatching.print.cancel': 'Cancel',
   'dispatching.print.nothing': 'No bon matches this filter. Check the tour ID and the bon number.',
   'dispatching.print.notValidated': 'The tour is not validated: its bons do not exist yet.',
-  'dispatching.print.sendToHint': 'Not covered by the mockup: the guide does not describe this action.',
+  'dispatching.print.sendToHint':
+    'Not covered by the mockup: the guide does not describe this action.',
   'dispatching.print.error': 'Could not prepare the printout.',
-  'dispatching.print.popup': 'The browser blocked the print window. Allow pop-ups for this site and try again.',
+  'dispatching.print.popup':
+    'The browser blocked the print window. Allow pop-ups for this site and try again.',
   'dispatching.print.previewTitle': 'Print preview',
   'dispatching.print.close': 'Close',
   'dispatching.print.be': 'Print BEs',

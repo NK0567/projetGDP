@@ -6,6 +6,8 @@ import type { SubListColumn } from '@/components/shared/RecordSubList.vue'
 import { useEntityForm, type FormValidationError } from '@/composables/useEntityForm'
 import { useFormValidationUi } from '@/composables/useFormValidationUi'
 import { useReferenceStore } from '@/stores/referenceStore'
+import { useUserStore } from '@/stores/user'
+import PaginationBar from '@/components/shared/PaginationBar.vue'
 import { formatDate, formatNumber } from '@/utils/format'
 import { tourService } from '../services/tourService'
 import type { TourApi, TourOptionsApi, TourVehicleInput } from '../types/tour.types'
@@ -110,6 +112,20 @@ const listed = computed<RequestRow[]>(() =>
       (!props.disabled && (!draft.region || !request.region || request.region === draft.region))
   )
 )
+/* The list of orders is paged at the bottom, as every list of the application. */
+const requestPage = ref(1)
+const requestLimit = ref(5)
+const requestPages = computed(() =>
+  Math.max(1, Math.ceil(listed.value.length / requestLimit.value))
+)
+const pagedRequests = computed(() => {
+  const page = Math.min(requestPage.value, requestPages.value)
+  return listed.value.slice((page - 1) * requestLimit.value, page * requestLimit.value)
+})
+function setRequestLimit(limit: number) {
+  requestLimit.value = limit
+  requestPage.value = 1
+}
 const ticked = (no: string) => draft.requestNos.includes(no)
 function setTicked(no: string, on: boolean) {
   if (on) {
@@ -148,8 +164,8 @@ const vehicleRows = computed(() =>
 )
 const vehicleColumns = computed<SubListColumn[]>(() => [
   { sortKey: 'vehicle', label: t('dispatching.tour.vehicle') },
-  { sortKey: 'trailer', label: t('dispatching.tour.trailer') },
   { sortKey: 'driver', label: t('dispatching.tour.driver'), filter: true },
+  { sortKey: 'trailer', label: t('dispatching.tour.trailer') },
   { sortKey: 'route', label: t('dispatching.tour.route') },
   { sortKey: 'departureTime', label: t('dispatching.tour.departureTime') }
 ])
@@ -241,7 +257,11 @@ const totals = computed(() => props.initialData.totals)
 const summaryRequests = computed(() => t('dispatching.tour.requestCount', draft.requestNos.length))
 const summaryVehicles = computed(() => t('dispatching.tour.vehicleCount', draft.vehicles.length))
 
-defineExpose(expose)
+/* « Enregistrer » stays grey until at least one order is ticked and one truck is added. */
+const isComplete = computed(() => draft.requestNos.length > 0 && draft.vehicles.length > 0)
+const currentUserCode = useUserStore().user?.code ?? ''
+
+defineExpose({ ...expose, isComplete })
 </script>
 
 <template>
@@ -274,19 +294,6 @@ defineExpose(expose)
             :invalid="hasValidationError('depotSiteNo')"
           />
         </BaseFormField>
-        <BaseFormField
-          field="loadingDate"
-          :label="t('dispatching.tour.loadingDate')"
-          :required="isRequired('loadingDate')"
-        >
-          <DateFormInput
-            v-model="draft.loadingDate"
-            :disabled="disabled"
-            :invalid="hasValidationError('loadingDate')"
-          />
-        </BaseFormField>
-      </div>
-      <div class="space-y-3 min-w-0">
         <BaseFormField :label="t('dispatching.tour.validUntil')">
           <DateFormInput v-model="draft.validUntil" :disabled="disabled" />
         </BaseFormField>
@@ -299,14 +306,29 @@ defineExpose(expose)
             :disabled="disabled"
           />
         </BaseFormField>
-        <template v-if="initialData.no">
-          <BaseFormField :label="t('dispatching.tour.userId')">
-            <FormInput :model-value="initialData.createdBy ?? ''" disabled />
-          </BaseFormField>
-          <BaseFormField :label="t('dispatching.tour.createdOn')">
-            <FormInput :model-value="formatDate(initialData.createdAt ?? null)" disabled />
-          </BaseFormField>
-        </template>
+      </div>
+      <div class="space-y-3 min-w-0">
+        <BaseFormField
+          field="loadingDate"
+          :label="t('dispatching.tour.loadingDate')"
+          :required="isRequired('loadingDate')"
+        >
+          <DateFormInput
+            v-model="draft.loadingDate"
+            :disabled="disabled"
+            :invalid="hasValidationError('loadingDate')"
+          />
+        </BaseFormField>
+        <!-- Filled by the application, never typed: shown greyed. -->
+        <BaseFormField :label="t('dispatching.tour.userId')">
+          <FormInput :model-value="initialData.createdBy ?? currentUserCode" disabled />
+        </BaseFormField>
+        <BaseFormField :label="t('dispatching.tour.createdOn')">
+          <FormInput
+            :model-value="formatDate(initialData.createdAt ?? new Date().toISOString())"
+            disabled
+          />
+        </BaseFormField>
         <template v-if="totals">
           <BaseFormField :label="t('dispatching.tour.toDeliverL')">
             <FormInput :model-value="`${formatNumber(totals.quantityL)} L`" disabled />
@@ -341,7 +363,7 @@ defineExpose(expose)
               </tr>
             </thead>
             <tbody class="divide-y divide-border">
-              <tr v-for="request in listed" :key="request.no">
+              <tr v-for="request in pagedRequests" :key="request.no">
                 <td v-if="!disabled" class="px-3 py-2">
                   <input
                     type="checkbox"
@@ -372,6 +394,16 @@ defineExpose(expose)
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          v-if="listed.length"
+          :page="requestPage"
+          :total-pages="requestPages"
+          :total="listed.length"
+          :limit="requestLimit"
+          :page-size-options="[5, 10, 20]"
+          @update:page="requestPage = $event"
+          @update:limit="setRequestLimit"
+        />
       </div>
     </FormSection>
 
@@ -459,6 +491,16 @@ defineExpose(expose)
             @update:model-value="chooseTractor"
           />
         </BaseFormField>
+        <BaseFormField :label="t('dispatching.tour.driver')">
+          <ReferenceLookup
+            :model-value="vehicleDraft.driverNo ?? null"
+            reference-key="drivers"
+            :modal-title="t('dispatching.tour.driver')"
+            detail-path="/fleet/drivers"
+            :placeholder="t('dispatching.tour.noDriver')"
+            @update:model-value="vehicleDraft.driverNo = $event || null"
+          />
+        </BaseFormField>
         <BaseFormField :label="t('dispatching.tour.trailer')">
           <ReferenceLookup
             :model-value="vehicleDraft.trailerNo ?? null"
@@ -469,16 +511,6 @@ defineExpose(expose)
             :exclude-codes="unusable('trailers', trailers)"
             :order-codes="trailerOrder"
             @update:model-value="vehicleDraft.trailerNo = $event || null"
-          />
-        </BaseFormField>
-        <BaseFormField :label="t('dispatching.tour.driver')">
-          <ReferenceLookup
-            :model-value="vehicleDraft.driverNo ?? null"
-            reference-key="drivers"
-            :modal-title="t('dispatching.tour.driver')"
-            detail-path="/fleet/drivers"
-            :placeholder="t('dispatching.tour.noDriver')"
-            @update:model-value="vehicleDraft.driverNo = $event || null"
           />
         </BaseFormField>
         <BaseFormField :label="t('dispatching.tour.route')">

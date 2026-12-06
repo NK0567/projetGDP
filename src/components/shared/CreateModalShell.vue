@@ -6,6 +6,8 @@ import { ArrowLeft, Check, LoaderCircle, X, Plus, CircleAlert } from '@lucide/vu
 const { t } = useI18n()
 
 defineProps<{
+  /** The button stays grey while what is required is not complete. */
+  createDisabled?: boolean
   title: string
   bannerLabel: string
   createLabel: string
@@ -58,7 +60,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
             <div class="flex items-center gap-2">
               <button
                 @click="emit('create')"
-                :disabled="isSaving"
+                :disabled="isSaving || createDisabled"
                 class="inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium text-white bg-primary rounded hover:bg-primary/90 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <LoaderCircle v-if="isSaving" class="animate-spin w-4 h-4" />

@@ -24,6 +24,6 @@ describe('Dispatching demo scenario', () => {
         .all()
         .map((b) => b.status)
         .sort()
-    ).toEqual(['cancelled', 'confirmed', 'issued'])
+    ).toEqual(['confirmed', 'issued'])
   })
 })

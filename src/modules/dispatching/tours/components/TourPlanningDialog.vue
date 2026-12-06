@@ -1,11 +1,10 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Eraser, PackageCheck, Plus, Printer, Save, Sparkles, Truck, X } from '@lucide/vue'
+import { Eraser, Plus, Printer, Save, Sparkles, Truck, X } from '@lucide/vue'
 import { apiErrorMessage } from '@/core/api/apiError'
 import { formatNumber } from '@/utils/format'
 import truckUrl from '@/assets/truck-box.webp'
-import PrintRequestDialog from '../../print/components/PrintRequestDialog.vue'
 import { tourService } from '../services/tourService'
 import type {
   PlanEntry,
@@ -19,9 +18,9 @@ import type {
  * The planning window of a tour: the orders still to load on the left, the trucks with their
  * compartments on the right. A compartment always holds its full capacity, so only the product
  * loaded can be chosen; the quantity follows from it. Its ribbon is the one of the document:
- * Initialiser, Proposition auto, Sauvegarder (the tour becomes dispatched), Valider (after a
- * confirmation, the tour becomes validated and frozen) and Imprimer. Changes are verified as they
- * are made and kept only by « Sauvegarder » or « Valider ».
+ * Initialiser, Proposition auto, Sauvegarder (the main button: the tour becomes dispatched) and
+ * Imprimer. « Valider » is not here (meeting of 6 December): the tour is validated from its own
+ * card. Changes are verified as they are made and kept only by « Sauvegarder ».
  */
 const props = defineProps<{ open: boolean; tour: TourApi; editable: boolean }>()
 const emit = defineEmits<{ close: []; changed: [tour: TourApi] }>()
@@ -38,7 +37,7 @@ function load(tour: TourApi) {
 }
 /* On opening, an editable tour without a saved plan gets the automatic proposal by default
  * (GU Logistique Livraison, Planification d'une tournée, d). It is a trial: it is kept only by
- * « Sauvegarder » or « Valider ». « Initialiser » then clears it and the planner loads by hand. */
+ * « Sauvegarder ». « Initialiser » then clears it and the planner loads by hand. */
 watch(
   () => [props.open, props.tour] as const,
   ([open, tour]) => {
@@ -112,13 +111,17 @@ async function run(step: () => Promise<TourApi>, keep = false) {
 /* Choosing the product of a compartment fills it with its capacity, or with what is left to
  * load of the order line when that is less (the compartment is then flagged as not full). */
 function choose(vehicleNo: string, compartmentNo: number, volumeL: number | null, key: string) {
-  const held = entriesOf(vehicleNo, compartmentNo)
-  const others = plan.value.filter((entry) => !held.includes(entry))
-  const next = [...others]
   const line = lines.value.find((item) => lineKey(item) === key)
+  const held = entriesOf(vehicleNo, compartmentNo)
+  // Two orders of the same customer for the same product may share a compartment (meeting of
+  // 6 December): the second one completes what is left of it instead of replacing the first.
+  const combine = !!line && combinable(held, line, volumeL)
+  const others = plan.value.filter((entry) => combine || !held.includes(entry))
+  const next = [...others]
   if (line) {
-    const left = line.quantity - placedOf(line, held)
-    const quantity = Math.max(0, volumeL === null ? left : Math.min(volumeL, left))
+    const left = line.quantity - placedOf(line, combine ? [] : held)
+    const room = volumeL === null ? left : volumeL - (combine ? usedOf(held) : 0)
+    const quantity = Math.max(0, Math.min(room, left))
     next.push({
       vehicleNo,
       compartmentNo,
@@ -129,6 +132,14 @@ function choose(vehicleNo: string, compartmentNo: number, volumeL: number | null
   }
   plan.value = next
   return run(() => tourService.savePlan(current.value.no, next, true))
+}
+
+const usedOf = (held: PlanEntry[]) => held.reduce((sum, entry) => sum + entry.quantity, 0)
+function combinable(held: PlanEntry[], line: TourRequestLineApi, volumeL: number | null): boolean {
+  if (!held.length || volumeL === null || usedOf(held) >= volumeL) return false
+  if (held.some((entry) => lineKey(entry) === lineKey(line))) return false
+  const first = lines.value.find((item) => lineKey(item) === lineKey(held[0]!))
+  return !!first && first.recipientName === line.recipientName && first.productNo === line.productNo
 }
 
 /* The product of a compartment is picked from a small list opened by its « + » button. An order
@@ -158,6 +169,47 @@ function add(vehicle: TourVehicleApi, compartment: TourCompartmentApi) {
   } else picking.value = picking.value === key ? null : key
 }
 const picking = ref<string | null>(null)
+
+/* Drag and drop (meeting of 6 December): an order of the left list is dragged onto a compartment
+ * of a truck. It follows the same rules as the click: a greyed compartment refuses the drop, and an
+ * order larger than the compartment asks for the « Répartition partielle » confirmation. */
+const dragging = ref<string | null>(null)
+const over = ref<string | null>(null)
+const canDrag = computed(() => props.editable && !frozen.value && !busy.value)
+function onDragStart(event: DragEvent, key: string) {
+  if (!canDrag.value) {
+    event.preventDefault()
+    return
+  }
+  event.dataTransfer?.setData('text/plain', key)
+  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+  dragging.value = key
+  picking.value = null
+  // The compartments that cannot take the order grey out as soon as it is lifted.
+  setTimeout(() => {
+    if (dragging.value === key) selected.value = key
+  }, 0)
+}
+function onDragEnd() {
+  dragging.value = null
+  over.value = null
+  selected.value = null
+}
+function onDragOver(event: DragEvent, vehicle: TourVehicleApi, compartment: TourCompartmentApi) {
+  if (!dragging.value || blocked(vehicle, compartment)) return
+  event.preventDefault()
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+  over.value = slotKey(vehicle, compartment)
+}
+function onDrop(event: DragEvent, vehicle: TourVehicleApi, compartment: TourCompartmentApi) {
+  const key = event.dataTransfer?.getData('text/plain') || dragging.value
+  const refused = blocked(vehicle, compartment)
+  const allowed = canDrag.value
+  onDragEnd()
+  if (!key || refused || !allowed) return
+  event.preventDefault()
+  pick(vehicle, compartment, key)
+}
 const partial = ref<{
   vehicleNo: string
   compartmentNo: number
@@ -170,8 +222,10 @@ function pick(vehicle: TourVehicleApi, compartment: TourCompartmentApi, key: str
   picking.value = null
   const line = lines.value.find((item) => lineKey(item) === key)
   const held = entriesOf(vehicle.vehicleNo, compartment.no)
-  const left = line ? line.quantity - placedOf(line, held) : 0
-  if (line && compartment.volumeL !== null && left > compartment.volumeL) {
+  const combine = !!line && combinable(held, line, compartment.volumeL)
+  const left = line ? line.quantity - placedOf(line, combine ? [] : held) : 0
+  const room = (compartment.volumeL ?? 0) - (combine ? usedOf(held) : 0)
+  if (line && compartment.volumeL !== null && left > room) {
     partial.value = {
       vehicleNo: vehicle.vehicleNo,
       compartmentNo: compartment.no,
@@ -201,7 +255,7 @@ const tone = (vehicle: TourVehicleApi): 'ok' | 'warn' | 'idle' => {
     ? 'warn'
     : 'ok'
 }
-const toneClass = { ok: 'bg-emerald-100', warn: 'bg-rose-100', idle: 'bg-muted/60' } as const
+const toneClass = { ok: 'bg-emerald-100', warn: 'bg-rose-100', idle: 'bg-white' } as const
 const percent = (compartment: TourCompartmentApi) =>
   compartment.volumeL
     ? Math.min(100, Math.round((compartment.usedL / compartment.volumeL) * 100))
@@ -215,36 +269,11 @@ const reset = () => run(() => tourService.savePlan(current.value.no, [], true))
 const save = async () => {
   if (await run(() => tourService.savePlan(current.value.no, plan.value), true)) emit('close')
 }
-const asking = ref(false)
-const validate = async () => {
-  asking.value = false
-  if (!(await run(() => tourService.savePlan(current.value.no, plan.value), true))) return
-  if (await run(() => tourService.validate(current.value.no), true)) emit('close')
-}
-const printMenu = ref(false)
-const printing = ref<'be' | 'bl' | null>(null)
-function openPrint(kind: 'be' | 'bl') {
-  printMenu.value = false
-  printing.value = kind
-}
 const frozen = computed(
   () => current.value.status === 'validated' || current.value.status === 'confirmed'
 )
-/* What the trucks cannot take stays waiting (partial delivery): only the other checks block. */
-const NON_BLOCKING = ['allPlaced', 'capacity']
-const allOk = computed(() =>
-  current.value.checks
-    .filter((check) => !NON_BLOCKING.includes(check.code))
-    .every((check) => check.ok)
-)
-const canValidate = computed(
-  () => props.editable && !frozen.value && !!plan.value.length && allOk.value && !busy.value
-)
 const ribbon =
   'cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded border border-border text-card-foreground hover:bg-accent transition disabled:opacity-50 disabled:cursor-not-allowed'
-const hint = computed(() =>
-  frozen.value ? t('dispatching.tour.frozen') : t('dispatching.tour.validateHint')
-)
 </script>
 
 <template>
@@ -274,7 +303,7 @@ const hint = computed(() =>
           </button>
         </div>
 
-        <!-- The ribbon of the document: Initialiser, Proposition auto, Sauvegarder, Valider, Imprimer. -->
+        <!-- The ribbon of the document: Initialiser, Proposition auto, Sauvegarder (main), Imprimer. -->
         <div class="flex flex-wrap items-center gap-2 pb-3 mb-3 border-b border-border shrink-0">
           <template v-if="editable && !frozen">
             <button
@@ -297,61 +326,30 @@ const hint = computed(() =>
             </button>
             <button
               type="button"
-              :class="ribbon"
+              :class="[
+                ribbon,
+                'bg-primary text-primary-foreground border-primary hover:opacity-90 hover:bg-primary'
+              ]"
               :disabled="busy || !plan.length"
               data-testid="plan-save"
               @click="save"
             >
               <Save class="w-4 h-4" /> {{ t('dispatching.tour.save') }}
             </button>
-            <button
-              type="button"
-              :class="[
-                ribbon,
-                'bg-primary text-primary-foreground border-primary hover:opacity-90 hover:bg-primary'
-              ]"
-              :disabled="!canValidate"
-              :title="!canValidate ? hint : undefined"
-              data-testid="plan-validate"
-              @click="asking = true"
-            >
-              <PackageCheck class="w-4 h-4" /> {{ t('dispatching.tour.validate') }}
-            </button>
           </template>
-          <!-- « Imprimer... »: off while the tour is being entered, then the two paper documents. -->
-          <div class="relative">
-            <button
-              type="button"
-              :class="ribbon"
-              :disabled="!frozen"
-              :title="!frozen ? t('dispatching.print.notValidated') : undefined"
-              data-testid="plan-print"
-              @click="printMenu = !printMenu"
-            >
-              <Printer class="w-4 h-4" /> {{ t('dispatching.tour.print') }}
-            </button>
-            <div
-              v-if="printMenu && frozen"
-              class="absolute left-0 top-full mt-1 z-10 min-w-56 rounded border border-border bg-card shadow-md py-1"
-            >
-              <button
-                type="button"
-                class="cursor-pointer block w-full text-left px-3 py-1.5 text-sm hover:bg-accent"
-                data-testid="plan-print-be"
-                @click="openPrint('be')"
-              >
-                {{ t('dispatching.print.dialog.be') }}
-              </button>
-              <button
-                type="button"
-                class="cursor-pointer block w-full text-left px-3 py-1.5 text-sm hover:bg-accent"
-                data-testid="plan-print-bl"
-                @click="openPrint('bl')"
-              >
-                {{ t('dispatching.print.dialog.bl') }}
-              </button>
-            </div>
-          </div>
+          <!-- « Imprimer... »: off while the tour is being entered. Once validated it leads back to
+               the card of the tour, where Imprimer BEs, Imprimer BLs and Imprimer le programme are
+               (GU Logistique Livraison, Impression des bons d'enlèvement et de livraison). -->
+          <button
+            type="button"
+            :class="ribbon"
+            :disabled="!frozen"
+            :title="!frozen ? t('dispatching.print.notValidated') : undefined"
+            data-testid="plan-print"
+            @click="emit('close')"
+          >
+            <Printer class="w-4 h-4" /> {{ t('dispatching.tour.print') }}
+          </button>
           <span v-if="dirty" class="text-xs text-muted-foreground ml-auto">
             {{ t('dispatching.tour.unsaved') }}
           </span>
@@ -383,12 +381,16 @@ const hint = computed(() =>
                   <li
                     v-for="item in pending"
                     :key="lineKey(item.line)"
-                    class="rounded border bg-card px-3 py-2 text-sm flex items-start justify-between gap-2 cursor-pointer"
-                    :class="
+                    class="rounded border bg-card px-3 py-2 text-sm flex items-start justify-between gap-2"
+                    :draggable="canDrag"
+                    @dragstart="onDragStart($event, lineKey(item.line))"
+                    @dragend="onDragEnd"
+                    :class="[
                       selected === lineKey(item.line)
                         ? 'border-primary bg-primary/10'
-                        : 'border-border'
-                    "
+                        : 'border-border',
+                      canDrag ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                    ]"
                     :data-testid="`plan-order-${lineKey(item.line)}`"
                     @click="select(lineKey(item.line))"
                   >
@@ -457,12 +459,16 @@ const hint = computed(() =>
                         v-for="compartment in vehicle.compartments"
                         :key="compartment.no"
                         class="relative rounded border border-border px-2 py-1.5 text-[11px] min-h-[4.2rem] flex flex-col justify-between"
-                        :class="
+                        :class="[
                           blocked(vehicle, compartment)
                             ? 'bg-slate-300/80 opacity-70 cursor-not-allowed'
-                            : 'bg-card'
-                        "
+                            : 'bg-card',
+                          over === slotKey(vehicle, compartment) ? 'ring-2 ring-primary' : ''
+                        ]"
                         :data-testid="`plan-slot-${vehicle.vehicleNo}-${compartment.no}`"
+                        @dragover="onDragOver($event, vehicle, compartment)"
+                        @dragleave="over = null"
+                        @drop="onDrop($event, vehicle, compartment)"
                       >
                         <span class="flex items-center justify-between gap-1">
                           <span class="font-medium">C{{ compartment.no }}</span>
@@ -481,7 +487,15 @@ const hint = computed(() =>
                           {{ heldLine(vehicle, compartment)?.recipientName }}
                         </span>
                         <button
-                          v-else
+                          v-if="
+                            !heldLine(vehicle, compartment) ||
+                            (selected &&
+                              editable &&
+                              !frozen &&
+                              !blocked(vehicle, compartment) &&
+                              compartment.volumeL !== null &&
+                              compartment.usedL < compartment.volumeL)
+                          "
                           type="button"
                           class="mx-auto my-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-accent disabled:opacity-40"
                           :disabled="!editable || frozen || busy || blocked(vehicle, compartment)"
@@ -585,13 +599,6 @@ const hint = computed(() =>
     </div>
   </Teleport>
 
-  <PrintRequestDialog
-    :open="printing !== null"
-    :kind="printing ?? 'be'"
-    :tour-no="current.no"
-    @close="printing = null"
-  />
-
   <ConfirmDialog
     :open="partial !== null"
     :title="t('dispatching.tour.partialTitle')"
@@ -601,17 +608,5 @@ const hint = computed(() =>
     :cancel-label="t('common.cancel')"
     @confirm="confirmPartial"
     @cancel="partial = null"
-  />
-
-  <ConfirmDialog
-    :open="asking"
-    :title="t('dispatching.tour.validate')"
-    :message="t('dispatching.tour.validateAsk')"
-    confirm-first
-    :confirm-label="t('common.yes')"
-    :cancel-label="t('common.no')"
-    :loading="busy"
-    @confirm="validate"
-    @cancel="asking = false"
   />
 </template>

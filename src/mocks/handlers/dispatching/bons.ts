@@ -12,6 +12,9 @@ import { DISPATCHING_MESSAGES } from './messages'
 import { checkDensity, densityRange, checkTemperature, checkVolume } from './measures'
 import { registerListAndExport } from './listing'
 
+/** The bons that call for the most action first. */
+const BON_ACTION_ORDER = ['issued', 'sent', 'confirmed', 'cancelled']
+
 const FEATURE = 'DISPATCHBON'
 
 /**
@@ -76,10 +79,11 @@ export function registerBonHandlers(router: MockRouter, db: MockDatabase): void 
         })
       )
     const unitary = db.unitaryBons.all().map((bon) => unitaryApi(db, bon))
-    return [
-      ...bons.map((bon) => ({ ...bon, kind: 'tour' as const, unitary: null })),
-      ...unitary
-    ].sort((a, b) => b.no.localeCompare(a.no))
+    // The statuses that ask for the most action come first: to send, to confirm, done, cancelled.
+    const rank = (status: string) => BON_ACTION_ORDER.indexOf(status)
+    return [...bons.map((bon) => ({ ...bon, kind: 'tour' as const, unitary: null })), ...unitary]
+      .sort((a, b) => b.no.localeCompare(a.no))
+      .map((bon) => ({ ...bon, statusRank: rank(bon.status) }))
   }
   registerListAndExport(router, {
     basePath: '/dispatching/bons',

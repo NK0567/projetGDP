@@ -20,6 +20,8 @@ const props = withDefaults(
     placeholder?: string
     /** Codes that cannot be picked, such as a unit and its sub-units for its own parent. */
     excludeCodes?: string[]
+    /** Codes shown first, in this order; the other entries follow in their usual order. */
+    orderCodes?: string[]
   }>(),
   {
     modalTitle: undefined,
@@ -27,7 +29,8 @@ const props = withDefaults(
     disabled: false,
     invalid: false,
     placeholder: '',
-    excludeCodes: () => []
+    excludeCodes: () => [],
+    orderCodes: () => []
   }
 )
 
@@ -47,6 +50,14 @@ const selectableItems = computed(() =>
     .getItems(props.referenceKey)
     .filter((item) => item.active !== false || item.code === props.modelValue)
     .filter((item) => !props.excludeCodes.includes(item.code))
+    .map((item, index) => ({ item, index, rank: props.orderCodes.indexOf(item.code) }))
+    .sort((a, b) => {
+      if (a.rank < 0 && b.rank < 0) return a.index - b.index
+      if (a.rank < 0) return 1
+      if (b.rank < 0) return -1
+      return a.rank - b.rank
+    })
+    .map(({ item }) => item)
 )
 
 const selectedName = computed(() =>

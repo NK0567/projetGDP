@@ -74,7 +74,9 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
       <div class="space-y-3 min-w-0">
         <BaseFormField :label="t('dispatching.bon.tourId')">
           <FormInput
-            :model-value="initialData.kind === 'tour' ? initialData.tourNo : t('dispatching.bon.noTourId')"
+            :model-value="
+              initialData.kind === 'tour' ? initialData.tourNo : t('dispatching.bon.noTourId')
+            "
             disabled
           />
         </BaseFormField>
@@ -168,7 +170,10 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
             <FormInput :model-value="initialData.documentRef || '-'" disabled />
           </BaseFormField>
           <BaseFormField :label="t('dispatching.bon.col.plannedDeparture')">
-            <FormInput :model-value="formatDateTime(initialData.plannedDeparture ?? null)" disabled />
+            <FormInput
+              :model-value="formatDateTime(initialData.plannedDeparture ?? null)"
+              disabled
+            />
           </BaseFormField>
           <BaseFormField :label="t('dispatching.bon.order')">
             <FormInput :model-value="initialData.requestNo" disabled />
@@ -197,24 +202,48 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
         <table class="w-full text-sm" data-testid="bon-lines">
           <thead class="text-xs text-muted-foreground">
             <tr class="border-b border-border">
-              <th class="px-2 py-1.5 text-left font-medium">{{ t('dispatching.bon.line.article') }}</th>
-              <th class="px-2 py-1.5 text-left font-medium">{{ t('dispatching.bon.line.product') }}</th>
-              <th class="px-2 py-1.5 text-right font-medium">{{ t('dispatching.bon.line.toPickUp') }}</th>
-              <th class="px-2 py-1.5 text-right font-medium">{{ t('dispatching.bon.line.pickedUp') }}</th>
-              <th class="px-2 py-1.5 text-right font-medium">{{ t('dispatching.bon.line.volume15') }}</th>
-              <th class="px-2 py-1.5 text-right font-medium">{{ t('dispatching.bon.line.toDeliver') }}</th>
-              <th class="px-2 py-1.5 text-right font-medium">{{ t('dispatching.bon.line.toInvoice') }}</th>
-              <th class="px-2 py-1.5 text-right font-medium">{{ t('dispatching.bon.line.shipped') }}</th>
-              <th class="px-2 py-1.5 text-left font-medium">{{ t('dispatching.bon.line.unit') }}</th>
-              <th class="px-2 py-1.5 text-right font-medium">{{ t('dispatching.bon.line.temperature') }}</th>
-              <th class="px-2 py-1.5 text-right font-medium">{{ t('dispatching.bon.line.density') }}</th>
+              <th class="px-2 py-1.5 text-left font-medium">
+                {{ t('dispatching.bon.line.article') }}
+              </th>
+              <th class="px-2 py-1.5 text-left font-medium">
+                {{ t('dispatching.bon.line.product') }}
+              </th>
+              <th class="px-2 py-1.5 text-right font-medium">
+                {{ t('dispatching.bon.line.toPickUp') }}
+              </th>
+              <th class="px-2 py-1.5 text-right font-medium">
+                {{ t('dispatching.bon.line.pickedUp') }}
+              </th>
+              <th class="px-2 py-1.5 text-right font-medium">
+                {{ t('dispatching.bon.line.volume15') }}
+              </th>
+              <th class="px-2 py-1.5 text-right font-medium">
+                {{ t('dispatching.bon.line.toDeliver') }}
+              </th>
+              <th class="px-2 py-1.5 text-right font-medium">
+                {{ t('dispatching.bon.line.toInvoice') }}
+              </th>
+              <th class="px-2 py-1.5 text-right font-medium">
+                {{ t('dispatching.bon.line.shipped') }}
+              </th>
+              <th class="px-2 py-1.5 text-left font-medium">
+                {{ t('dispatching.bon.line.unit') }}
+              </th>
+              <th class="px-2 py-1.5 text-right font-medium">
+                {{ t('dispatching.bon.line.temperature') }}
+              </th>
+              <th class="px-2 py-1.5 text-right font-medium">
+                {{ t('dispatching.bon.line.density') }}
+              </th>
             </tr>
           </thead>
           <tbody>
             <tr class="border-b border-border">
               <td class="px-2 py-1.5">{{ initialData.unitary?.productNo ?? '' }}</td>
               <td class="px-2 py-1.5">{{ initialData.products }}</td>
-              <td class="px-2 py-1.5 text-right tabular-nums">{{ formatNumber(initialData.litres ?? 0) }}</td>
+              <td class="px-2 py-1.5 text-right tabular-nums">
+                {{ formatNumber(initialData.litres ?? 0) }}
+              </td>
               <td class="px-2 py-1.5 w-32">
                 <FormInput
                   :model-value="draft.pickedUp"
@@ -235,7 +264,9 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
                   @update:model-value="draft.volume15 = Number($event) || 0"
                 />
               </td>
-              <td class="px-2 py-1.5 text-right tabular-nums">{{ formatNumber(initialData.litres ?? 0) }}</td>
+              <td class="px-2 py-1.5 text-right tabular-nums">
+                {{ formatNumber(initialData.litres ?? 0) }}
+              </td>
               <td class="px-2 py-1.5 text-right tabular-nums">0</td>
               <td class="px-2 py-1.5 text-right tabular-nums">0,00</td>
               <td class="px-2 py-1.5">{{ t('dispatching.bon.litre') }}</td>

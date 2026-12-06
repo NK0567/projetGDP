@@ -9,7 +9,6 @@ export const useBonStore = defineStore('dispatching-bon', () =>
     service: bonService,
     defaultSearchColumn: 'no,tourNo,plate,driverName,products',
     entityLabelKey: 'dispatching.bon.title',
-    defaultSortBy: 'no',
-    defaultSortDirection: 'DESC'
+    defaultSortBy: 'statusRank'
   })
 )

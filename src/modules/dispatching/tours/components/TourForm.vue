@@ -195,16 +195,24 @@ const remainingL = computed(() => {
     )
   return Math.max(0, orderedL.value - carried)
 })
-/* A vehicle whose load is not known yet (a tractor without tanker) stays offered: its capacity
- * depends on the trailer chosen next. */
-const tooSmallIn = (list: TourOptionsApi['vehicles']) =>
-  remainingL.value
-    ? list
-        .filter((item) => item.capacityL > 0 && item.capacityL < remainingL.value)
-        .map((item) => item.no)
-    : []
-const tooSmall = computed(() => tooSmallIn(tractors.value))
-const tooSmallTrailers = computed(() => tooSmallIn(trailers.value))
+/* Meetings: the trucks whose capacity is closest to the litres still to load come first, those
+ * that cover them (closest first), then those slightly smaller (closest first). Every truck stays
+ * offered, since a partial delivery is possible; a tractor without tanker, whose load depends on
+ * the trailer chosen next, comes last. */
+const byClosestCapacity = (list: TourOptionsApi['vehicles']) => {
+  const need = remainingL.value
+  const sized = list.filter((item) => item.capacityL > 0)
+  const covering = sized
+    .filter((item) => item.capacityL >= need)
+    .sort((a, b) => a.capacityL - b.capacityL)
+  const smaller = sized
+    .filter((item) => item.capacityL < need)
+    .sort((a, b) => b.capacityL - a.capacityL)
+  const unknown = list.filter((item) => item.capacityL <= 0)
+  return [...covering, ...smaller, ...unknown].map((item) => item.no)
+}
+const tractorOrder = computed(() => byClosestCapacity(tractors.value))
+const trailerOrder = computed(() => byClosestCapacity(trailers.value))
 /* The lists offer every vehicle; the ones that may not go out (immobilized, out of service) are hidden. */
 const referenceStore = useReferenceStore()
 const unusable = (key: string, usable: { no: string }[]) =>
@@ -446,7 +454,8 @@ defineExpose(expose)
             reference-key="motorizedVehicles"
             :modal-title="t('dispatching.tour.vehicle')"
             detail-path="/fleet/vehicles"
-            :exclude-codes="[...unusable('motorizedVehicles', tractors), ...tooSmall]"
+            :exclude-codes="unusable('motorizedVehicles', tractors)"
+            :order-codes="tractorOrder"
             @update:model-value="chooseTractor"
           />
         </BaseFormField>
@@ -457,7 +466,8 @@ defineExpose(expose)
             :modal-title="t('dispatching.tour.trailer')"
             detail-path="/fleet/vehicles"
             :placeholder="t('dispatching.tour.noTrailer')"
-            :exclude-codes="[...unusable('trailers', trailers), ...tooSmallTrailers]"
+            :exclude-codes="unusable('trailers', trailers)"
+            :order-codes="trailerOrder"
             @update:model-value="vehicleDraft.trailerNo = $event || null"
           />
         </BaseFormField>

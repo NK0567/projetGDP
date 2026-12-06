@@ -65,6 +65,9 @@ import { localize, toMockLanguage } from '../../i18n'
 
 const BASE_PATH = '/planning/delivery-requests'
 
+/** To deliver first, then followed up, then closed without delivery. */
+const STATUS_ACTION_ORDER = ['pending', 'planned', 'expired', 'rejected', 'cancelled']
+
 type Entry = Pick<
   DeliveryRequestRow,
   | 'kind'
@@ -141,6 +144,10 @@ export function deliveryRequestsApi(
         isFuel: requestLines(row).some((line) => products.get(line.productNo)?.isFuel === true),
         lineCount: lines.length,
         status: bon && !row.cancelledAt ? 'planned' : deliveryRequestStatus(row, today),
+        // The statuses that ask for the most action come first (meeting of 6 December).
+        statusRank: STATUS_ACTION_ORDER.indexOf(
+          bon && !row.cancelledAt ? 'planned' : deliveryRequestStatus(row, today)
+        ),
         ordererName: customers.get(row.ordererNo) ?? '',
         deliveryPointName: point?.name ?? '',
         recipientName: customers.get(point?.customerNo ?? '') ?? '',

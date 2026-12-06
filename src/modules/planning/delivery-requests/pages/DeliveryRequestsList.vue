@@ -60,6 +60,9 @@ const props = withDefaults(defineProps<{ scope?: FuelScope }>(), { scope: 'goods
 const store = useDeliveryRequestStore()
 // The scope is set before the list loads, so Transport and Dispatching never share a result.
 store.scope = props.scope
+/* Dispatching ranks the orders by the action they ask for; Transport keeps its own order. */
+if (props.scope === 'fuel' && store.sortBy === 'no') store.sortBy = 'statusRank'
+else if (props.scope !== 'fuel' && store.sortBy === 'statusRank') store.sortBy = 'no'
 const { formatDateTime, formatDate, optionLabel, formatDecimal } = useListCellFormatters()
 
 function onOrderCreated(no: string) {

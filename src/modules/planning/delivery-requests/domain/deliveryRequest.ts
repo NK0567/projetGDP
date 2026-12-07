@@ -1,6 +1,8 @@
 export const DELIVERY_REQUEST_STATUSES = [
   'pending',
   'planned',
+  'partially_delivered',
+  'delivered',
   'expired',
   'rejected',
   'cancelled'

@@ -30,12 +30,16 @@ export const DISPATCHING_MESSAGES = {
     en: 'Vehicle {plate} has orders: choose its driver and its route type.'
   },
   tourRequestSpread: {
-    fr: 'La commande {no} doit être chargée en entier sur un seul véhicule pour devenir un ordre de transport.',
-    en: 'Order {no} must be loaded whole on one vehicle to become a transport order.'
+    fr: 'La commande {no} doit être chargée sur un seul véhicule pour devenir un ordre de transport.',
+    en: 'Order {no} must be loaded on one vehicle to become a transport order.'
   },
   tourEmptyPlan: {
     fr: 'Le plan ne contient aucune commande à charger.',
     en: 'The plan holds no order to load.'
+  },
+  tourNotDispatched: {
+    fr: 'La tournée doit être dispatchée avant d’être validée.',
+    en: 'The tour must be dispatched before it is validated.'
   },
   tourDepotRequired: {
     fr: 'Choisissez un dépôt de chargement.',

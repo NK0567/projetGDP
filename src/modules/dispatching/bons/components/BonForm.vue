@@ -306,18 +306,6 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
             />
           </template>
         </RecordSubList>
-        <p
-          v-if="unitary?.densityMin != null && unitary?.densityMax != null"
-          class="text-xs text-muted-foreground mt-2"
-        >
-          {{
-            t('dispatching.bon.densityHint', {
-              product: initialData.products,
-              min: formatNumber(unitary.densityMin, 3),
-              max: formatNumber(unitary.densityMax, 3)
-            })
-          }}
-        </p>
       </div>
     </FormSection>
 

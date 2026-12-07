@@ -14,6 +14,8 @@ export interface TourRow extends MockRow {
   validUntil: string | null
   region: string
   status: TourStoredStatus
+  /** Set by the « Dispatcher » button (meeting of 7 December): saving a plan does not dispatch. */
+  dispatched?: boolean
   validatedAt?: string | null
   /** The user who validated the tour: « autorisé par » on the pickup note. */
   validatedBy?: string | null

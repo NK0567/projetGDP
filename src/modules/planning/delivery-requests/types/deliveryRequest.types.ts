@@ -101,6 +101,9 @@ export interface DeliveryRequestApi {
   cancelledBy: string | null
   transportOrderNo: string | null
   status: DeliveryRequestStatus
+  /** Fuel orders: litres of the bons confirmed, and what is left to deliver (null elsewhere). */
+  deliveredQuantity: number | null
+  remainingQuantity: number | null
   /** Where the order stands in its transport order, once planned. */
   followUp: DeliveryFollowUp | null
   plannedOn: string | null

@@ -12,14 +12,6 @@ import {
   type PlanningSettingsSection
 } from '../domain/planningSettings'
 import { usePlanningSettingsStore } from '../stores/planningSettingsStore'
-import {
-  DISPATCHING_SETTING_FIELDS,
-  DISPATCHING_SETTINGS_SECTIONS,
-  dispatchingSettingsIssues,
-  type DispatchingSettings,
-  type DispatchingSettingsSection
-} from '@/modules/dispatching/settings/domain/dispatchingSettings'
-import { useDispatchingSettingsStore } from '@/modules/dispatching/settings/stores/dispatchingSettingsStore'
 import IncidentListsEditor from '../components/IncidentListsEditor.vue'
 import UserPerimetersEditor from '../components/UserPerimetersEditor.vue'
 
@@ -27,32 +19,9 @@ const { t } = useI18n()
 const store = usePlanningSettingsStore()
 const { canUpdate } = usePermissions('PLANNINGSETTINGS')
 
-/* The measure limits and the delivery deviation of Dispatching are set here, with the other
- * settings of the logistics chain, instead of on a page of their own. */
-const dispatchingStore = useDispatchingSettingsStore()
-const { canUpdate: canUpdateDispatching } = usePermissions('DISPATCHSETTINGS')
-const dirtyDispatching = reactive(new Set<DispatchingSettingsSection>())
-function setDispatchingDirty(section: DispatchingSettingsSection, dirty: boolean) {
-  if (dirty) dirtyDispatching.add(section)
-  else dirtyDispatching.delete(section)
-}
-const saveDispatching =
-  (section: DispatchingSettingsSection) => (values: Record<string, unknown>) =>
-    dispatchingStore.saveSection(
-      section,
-      values as unknown as DispatchingSettings[DispatchingSettingsSection]
-    )
-const validateDispatching =
-  (section: DispatchingSettingsSection) => (values: Record<string, unknown>) =>
-    dispatchingSettingsIssues(section, values)
-const dispatchingValues = (section: DispatchingSettingsSection) =>
-  (dispatchingStore.settings?.[section] ?? {}) as unknown as Record<string, unknown>
-
 const dirtySections = reactive(new Set<PlanningSettingsSection>())
 const incidentsDirty = ref(false)
-useUnsavedChangesRouteGuard(
-  computed(() => dirtySections.size > 0 || incidentsDirty.value || dirtyDispatching.size > 0)
-)
+useUnsavedChangesRouteGuard(computed(() => dirtySections.size > 0 || incidentsDirty.value))
 
 function setDirty(section: PlanningSettingsSection, dirty: boolean) {
   if (dirty) dirtySections.add(section)
@@ -74,7 +43,6 @@ function sectionValues(section: PlanningSettingsSection): Record<string, unknown
 
 onMounted(() => {
   void store.fetchSettings()
-  void dispatchingStore.fetchSettings()
 })
 </script>
 
@@ -112,19 +80,6 @@ onMounted(() => {
         :saving="store.savingSection === section"
         :save="saveSection(section)"
         @update:dirty="setDirty(section, $event)"
-      />
-      <SettingsSectionCard
-        v-for="section in DISPATCHING_SETTINGS_SECTIONS"
-        :key="`dispatching-${section}`"
-        label-prefix="dispatching.settings"
-        :section="section"
-        :fields="DISPATCHING_SETTING_FIELDS[section]"
-        :validate="validateDispatching(section)"
-        :values="dispatchingValues(section)"
-        :can-edit="canUpdateDispatching"
-        :saving="dispatchingStore.savingSection === section"
-        :save="saveDispatching(section)"
-        @update:dirty="setDispatchingDirty(section, $event)"
       />
       <IncidentListsEditor
         :lists="store.settings.incidents"

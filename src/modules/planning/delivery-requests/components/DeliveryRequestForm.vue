@@ -8,6 +8,7 @@ import { useEntityForm, type FormValidationError } from '@/composables/useEntity
 import { useFormValidationUi } from '@/composables/useFormValidationUi'
 import { deliveryPointService } from '@/modules/planning/delivery-points'
 import { customerService } from '@/modules/planning/customers'
+import PaginationBar from '@/components/shared/PaginationBar.vue'
 import { formatNumber } from '@/utils/format'
 import { useUserStore } from '@/stores/user'
 import { productService } from '@/modules/planning/products'
@@ -16,6 +17,7 @@ import type {
   DeliveryRequestApi,
   DeliveryRequestKind,
   DeliveryRequestLine,
+  DeliveryRequestLineApi,
   DeliverySlot,
   FreightPayer,
   NotificationChannel
@@ -164,6 +166,22 @@ function addLine() {
 }
 function removeLine(lineNo: number) {
   draft.lines = draft.lines.filter((line) => line.lineNo !== lineNo)
+}
+
+/* Meeting of 7 December: in the fuel order card the lines are a real table, paginated like every
+ * list, and the fields only come back when the order is edited. */
+const tableMode = computed(() => isFuelForm && props.disabled)
+const lineRows = computed(() => (props.initialData.lines ?? []) as DeliveryRequestLineApi[])
+const linePage = ref(1)
+const lineLimit = ref(5)
+const linePages = computed(() => Math.max(1, Math.ceil(lineRows.value.length / lineLimit.value)))
+const pagedLines = computed(() => {
+  const page = Math.min(linePage.value, linePages.value)
+  return lineRows.value.slice((page - 1) * lineLimit.value, page * lineLimit.value)
+})
+function setLineLimit(limit: number) {
+  lineLimit.value = limit
+  linePage.value = 1
 }
 
 const totalWeight = computed(() =>
@@ -347,9 +365,6 @@ defineExpose(expose)
               {{ t(`dispatching.order.mode.${mode}`) }}
             </option>
           </select>
-          <p class="text-xs text-muted-foreground mt-1">
-            {{ t(`dispatching.order.modeHint.${draft.deliveryMode}`) }}
-          </p>
         </BaseFormField>
         <BaseFormField :label="t('planning.deliveryRequests.form.comment')">
           <FormTextarea v-model="draft.comment" :rows="3" :disabled="disabled" />
@@ -376,12 +391,13 @@ defineExpose(expose)
         totalWeight ? `${formatNumber(totalWeight, 0)} kg` : ''
       ]"
     >
-      <div class="space-y-3 min-w-0">
+      <!-- Not on a fuel order (meeting of 7 December): Contenu and Nombre d'unités stay for Transport. -->
+      <div v-if="!isFuelForm" class="space-y-3 min-w-0">
         <BaseFormField :label="t('planning.deliveryRequests.form.content')">
           <FormInput v-model="draft.content" :maxlength="200" :disabled="disabled" />
         </BaseFormField>
       </div>
-      <div class="space-y-3 min-w-0">
+      <div v-if="!isFuelForm" class="space-y-3 min-w-0">
         <BaseFormField
           :label="t('planning.deliveryRequests.form.unitCount', { unit: circuit.countingUnit })"
         >
@@ -394,7 +410,58 @@ defineExpose(expose)
           />
         </BaseFormField>
       </div>
-      <div class="xl:col-span-2 min-w-0" data-field="lines">
+      <div v-if="tableMode" class="xl:col-span-2 min-w-0" data-testid="order-lines">
+        <div class="border border-border rounded overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="bg-muted/40 text-xs text-muted-foreground">
+                <th class="px-3 py-2 text-left font-semibold">
+                  {{ t('planning.deliveryRequests.form.productNo') }}
+                </th>
+                <th class="px-3 py-2 text-right font-semibold">
+                  {{ t('planning.deliveryRequests.form.quantity') }}
+                </th>
+                <th class="px-3 py-2 text-right font-semibold">
+                  {{ t('planning.deliveryRequests.form.weightKg') }}
+                </th>
+                <th class="px-3 py-2 text-right font-semibold">
+                  {{ t('planning.deliveryRequests.form.volumeM3') }}
+                </th>
+                <th v-if="withPickup" class="px-3 py-2 text-right font-semibold">
+                  {{ t('planning.deliveryRequests.form.pickupQuantity') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              <tr v-for="line in pagedLines" :key="line.lineNo">
+                <td class="px-3 py-2">{{ line.productName }}</td>
+                <td class="px-3 py-2 text-right tabular-nums">
+                  {{ formatNumber(line.quantity) }} {{ line.unit }}
+                </td>
+                <td class="px-3 py-2 text-right tabular-nums">
+                  {{ line.weightKg == null ? '-' : formatNumber(line.weightKg) }}
+                </td>
+                <td class="px-3 py-2 text-right tabular-nums">
+                  {{ line.volumeM3 == null ? '-' : formatNumber(line.volumeM3) }}
+                </td>
+                <td v-if="withPickup" class="px-3 py-2 text-right tabular-nums">
+                  {{ formatNumber(line.pickupQuantity ?? line.quantity) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <PaginationBar
+          :page="linePage"
+          :total-pages="linePages"
+          :total="lineRows.length"
+          :limit="lineLimit"
+          :page-size-options="[5, 10, 20]"
+          @update:page="linePage = $event"
+          @update:limit="setLineLimit"
+        />
+      </div>
+      <div v-else class="xl:col-span-2 min-w-0" data-field="lines">
         <div
           class="border rounded overflow-x-auto"
           :class="hasValidationError('lines') ? 'border-destructive' : 'border-border'"

@@ -80,7 +80,6 @@ import maintenanceMobileInterventions from './maintenanceMobileInterventions'
 import maintenanceTyreLayouts from './maintenanceTyreLayouts'
 import maintenanceTyres from './maintenanceTyres'
 import planningReasons from './planningReasons'
-import dispatchingSettings from './dispatchingSettings'
 import planningSettings from './planningSettings'
 import planningCustomers from './planningCustomers'
 import planningDeliveryPoints from './planningDeliveryPoints'
@@ -181,7 +180,6 @@ export default {
   ...maintenanceTyreLayouts,
   ...maintenanceTyres,
   ...planningReasons,
-  ...dispatchingSettings,
   ...planningSettings,
   ...planningCustomers,
   ...planningDeliveryPoints,

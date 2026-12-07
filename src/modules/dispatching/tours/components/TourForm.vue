@@ -8,6 +8,8 @@ import { useFormValidationUi } from '@/composables/useFormValidationUi'
 import { useReferenceStore } from '@/stores/referenceStore'
 import { useUserStore } from '@/stores/user'
 import PaginationBar from '@/components/shared/PaginationBar.vue'
+import TourAddRequestsDialog from './TourAddRequestsDialog.vue'
+import TourIssues from './TourIssues.vue'
 import { formatDate, formatNumber } from '@/utils/format'
 import { tourService } from '../services/tourService'
 import type { TourApi, TourOptionsApi, TourVehicleInput } from '../types/tour.types'
@@ -63,7 +65,6 @@ const expandedSections = ref({
   general: true,
   requests: true,
   vehicles: true,
-  check: true,
   audit: false
 })
 const { hasValidationError } = useFormValidationUi({
@@ -97,21 +98,33 @@ const knownRequests = computed<RequestRow[]>(() => {
         region: '',
         desiredDate: line.desiredDate,
         quantityL: line.quantity,
+        status: 'pending',
         summary: `${line.productName} ${formatNumber(line.quantity)} ${line.unit}`
       })
     }
   }
   return [...known.values()]
 })
-/* Meetings: no « Ajouter des commandes » button. The pending orders are listed right away, a
- * checkbox in front of each, followed by its Pompe switch (Non / Oui). No status column. */
+/* Meeting of 7 December: the orders come after the creation, in the card, and are optional. The list
+ * shows only the orders of the tour; « Ajouter une commande » opens the window to pick more, and a
+ * trash icon in front of each one removes it. */
 const listed = computed<RequestRow[]>(() =>
-  knownRequests.value.filter(
+  draft.requestNos
+    .map((no) => knownRequests.value.find((request) => request.no === no))
+    .filter((request): request is RequestRow => !!request)
+)
+const addable = computed<RequestRow[]>(() =>
+  (options.value?.requests ?? []).filter(
     (request) =>
-      draft.requestNos.includes(request.no) ||
-      (!props.disabled && (!draft.region || !request.region || request.region === draft.region))
+      !draft.requestNos.includes(request.no) &&
+      (!draft.region || !request.region || request.region === draft.region)
   )
 )
+const adding = ref(false)
+function addRequests(nos: string[]) {
+  draft.requestNos = [...draft.requestNos, ...nos.filter((no) => !draft.requestNos.includes(no))]
+  adding.value = false
+}
 /* The list of orders is paged at the bottom, as every list of the application. */
 const requestPage = ref(1)
 const requestLimit = ref(5)
@@ -125,12 +138,6 @@ const pagedRequests = computed(() => {
 function setRequestLimit(limit: number) {
   requestLimit.value = limit
   requestPage.value = 1
-}
-const ticked = (no: string) => draft.requestNos.includes(no)
-function setTicked(no: string, on: boolean) {
-  if (on) {
-    if (!ticked(no)) draft.requestNos = [...draft.requestNos, no]
-  } else removeRequest(no)
 }
 const removeRequest = (no: string) => {
   draft.requestNos = draft.requestNos.filter((x) => x !== no)
@@ -257,8 +264,8 @@ const totals = computed(() => props.initialData.totals)
 const summaryRequests = computed(() => t('dispatching.tour.requestCount', draft.requestNos.length))
 const summaryVehicles = computed(() => t('dispatching.tour.vehicleCount', draft.vehicles.length))
 
-/* « Enregistrer » stays grey until at least one order is ticked and one truck is added. */
-const isComplete = computed(() => draft.requestNos.length > 0 && draft.vehicles.length > 0)
+/* « Enregistrer » only needs the basic information: orders and trucks are optional. */
+const isComplete = computed(() => !!draft.depotSiteNo && !!draft.loadingDate)
 const currentUserCode = useUserStore().user?.code ?? ''
 
 defineExpose({ ...expose, isComplete })
@@ -266,20 +273,14 @@ defineExpose({ ...expose, isComplete })
 
 <template>
   <div class="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Meeting of 7 December: no « Vérification de la répartition » block; a red message states why. -->
+    <TourIssues v-if="!isNew && initialData.checks" :checks="initialData.checks" class="mb-4" />
     <FormSection
       v-model:open="expandedSections.general"
       :title="t('dispatching.tour.form.general')"
       :summary="[draft.description]"
     >
       <div class="space-y-3 min-w-0">
-        <BaseFormField :label="t('dispatching.tour.description')">
-          <FormInput
-            v-model="draft.description"
-            :maxlength="120"
-            :disabled="disabled"
-            :placeholder="t('dispatching.tour.descriptionHint')"
-          />
-        </BaseFormField>
         <BaseFormField
           field="depotSiteNo"
           :label="t('dispatching.tour.depot')"
@@ -293,6 +294,9 @@ defineExpose({ ...expose, isComplete })
             :disabled="disabled"
             :invalid="hasValidationError('depotSiteNo')"
           />
+        </BaseFormField>
+        <BaseFormField :label="t('dispatching.tour.description')">
+          <FormInput v-model="draft.description" :maxlength="120" :disabled="disabled" />
         </BaseFormField>
         <BaseFormField :label="t('dispatching.tour.validUntil')">
           <DateFormInput v-model="draft.validUntil" :disabled="disabled" />
@@ -354,11 +358,22 @@ defineExpose({ ...expose, isComplete })
     </FormSection>
 
     <FormSection
+      v-if="!isNew"
       v-model:open="expandedSections.requests"
       :title="t('dispatching.tour.requests')"
       :summary="[summaryRequests]"
     >
-      <div class="xl:col-span-2 min-w-0" data-testid="tour-requests">
+      <div class="xl:col-span-2 min-w-0 space-y-2" data-testid="tour-requests">
+        <div v-if="!disabled" class="flex justify-end">
+          <button
+            type="button"
+            class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-border rounded hover:bg-accent"
+            data-testid="tour-add-request"
+            @click="adding = true"
+          >
+            <Plus class="w-4 h-4 text-primary" /> {{ t('dispatching.tour.addRequests') }}
+          </button>
+        </div>
         <p v-if="!listed.length" class="text-sm text-muted-foreground py-3">
           {{ t('dispatching.tour.noRequests') }}
         </p>
@@ -378,20 +393,22 @@ defineExpose({ ...expose, isComplete })
             <tbody class="divide-y divide-border">
               <tr v-for="request in pagedRequests" :key="request.no">
                 <td v-if="!disabled" class="px-3 py-2">
-                  <input
-                    type="checkbox"
-                    class="h-4 w-4 accent-primary cursor-pointer"
-                    :checked="ticked(request.no)"
-                    :aria-label="request.no"
-                    :data-testid="`request-${request.no}`"
-                    @change="setTicked(request.no, ($event.target as HTMLInputElement).checked)"
-                  />
+                  <button
+                    type="button"
+                    class="cursor-pointer p-1 text-muted-foreground hover:text-destructive"
+                    :title="t('dispatching.tour.removeRequest')"
+                    :aria-label="t('dispatching.tour.removeRequest')"
+                    :data-testid="`remove-request-${request.no}`"
+                    @click="removeRequest(request.no)"
+                  >
+                    <Trash2 class="w-4 h-4" />
+                  </button>
                 </td>
                 <td class="px-3 py-2 text-primary font-medium">{{ request.no }}</td>
                 <td class="px-3 py-2">
                   <ToggleSwitch
                     :model-value="pumpOf(request.no)"
-                    :disabled="disabled || !ticked(request.no)"
+                    :disabled="disabled"
                     :aria-label="t('dispatching.tour.col.pump')"
                     :data-testid="`pump-${request.no}`"
                     @update:model-value="setPump(request.no, $event)"
@@ -421,6 +438,7 @@ defineExpose({ ...expose, isComplete })
     </FormSection>
 
     <FormSection
+      v-if="!isNew"
       v-model:open="expandedSections.vehicles"
       :title="t('dispatching.tour.vehicles')"
       :summary="[summaryVehicles]"
@@ -463,20 +481,14 @@ defineExpose({ ...expose, isComplete })
       </div>
     </FormSection>
 
-    <FormSection
-      v-if="!isNew && initialData.checks"
-      v-model:open="expandedSections.check"
-      :title="t('dispatching.tour.check')"
-      :summary="[
-        initialData.checks.every((check) => check.ok) ? t('dispatching.tour.possible') : ''
-      ]"
-    >
-      <div class="xl:col-span-2 min-w-0">
-        <ChecksPanel :checks="initialData.checks" options-key="tourCheck" />
-      </div>
-    </FormSection>
-
     <AuditFormSection v-if="!isNew" v-model:open="expandedSections.audit" :record="initialData" />
+
+    <TourAddRequestsDialog
+      :open="adding"
+      :requests="addable"
+      @confirm="addRequests"
+      @cancel="adding = false"
+    />
 
     <ConfirmDialog
       :open="vehicleDialog"

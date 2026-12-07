@@ -35,7 +35,7 @@ import { driverIneligibility } from '@/modules/fleet/drivers/domain/driver'
 import { DISPATCHING_MESSAGES } from './messages'
 import { registerListAndExport } from './listing'
 import { requestPlace, visibleTo } from '../planning/perimeter'
-import { splitDeliveryRequest } from '../planning/deliveryRequests'
+import { loadedOfLine, progressOf } from './deliveryProgress'
 import { createPlannedOrder, goodsCarriers, serving } from '../planning/transportOrders'
 import { nowIsoDateTime } from '@/utils/date'
 
@@ -89,7 +89,13 @@ function compartmentsOfVehicle(db: MockDatabase, vehicle: TourVehicleInput): Com
   }))
 }
 
-function requestLinesOf(db: MockDatabase, requestNos: readonly string[]): ReqLine[] {
+/** The lines of the orders of a tour. An order is one order, one reference: what other validated
+ * tours already carry is taken off, so what is offered is what is left to load. */
+function requestLinesOf(
+  db: MockDatabase,
+  requestNos: readonly string[],
+  tourNo: string | null = null
+): ReqLine[] {
   return requestNos.flatMap((no) => {
     const request = db.deliveryRequests.find(no)
     if (!request) return []
@@ -110,7 +116,7 @@ function requestLinesOf(db: MockDatabase, requestNos: readonly string[]): ReqLin
         family: product?.family ?? '',
         unit: product?.unit ?? '',
         litres: isLitre(product?.unit ?? ''),
-        quantity: line.quantity
+        quantity: Math.max(0, line.quantity - loadedOfLine(db, no, line.lineNo, tourNo))
       }
     })
   })
@@ -469,7 +475,7 @@ export function preparationApi(
   row: TourRow,
   language: MockLanguage = 'fr'
 ): TourApi {
-  const lines = requestLinesOf(db, row.requestNos)
+  const lines = requestLinesOf(db, row.requestNos, row.no)
   const byKey = new Map(lines.map((line) => [lineKey(line.requestNo, line.requestLineNo), line]))
   const names = new Map(
     db.employees
@@ -554,7 +560,7 @@ function isFuelRequest(db: MockDatabase, requestNo: string): boolean {
 }
 
 function tourStatus(db: MockDatabase, row: TourRow): TourStatus {
-  if (row.status === 'pending') return row.plan.length ? 'dispatched' : 'entry'
+  if (row.status === 'pending') return row.dispatched && row.plan.length ? 'dispatched' : 'entry'
   const orderNos = row.vehicles.flatMap((vehicle) => (vehicle.orderNo ? [vehicle.orderNo] : []))
   const confirmed =
     orderNos.length > 0 &&
@@ -562,9 +568,14 @@ function tourStatus(db: MockDatabase, row: TourRow): TourStatus {
   return confirmed ? 'confirmed' : 'validated'
 }
 
+/* An order is offered to a tour while something is left to load: waiting, or already planned
+ * in another tour for a part only (meeting of 7 December). */
 const pending = (db: MockDatabase, no: string) => {
   const request = db.deliveryRequests.find(no)
-  return !!request && deliveryRequestStatus(request, todayIso()) === 'pending'
+  if (!request) return false
+  const status = deliveryRequestStatus(request, todayIso())
+  if (status === 'pending') return true
+  return status === 'planned' && (progressOf(db, no)?.toPlan ?? 0) > 0
 }
 
 /** Requests already held by another pending preparation are not offered twice. */
@@ -690,7 +701,7 @@ function readPlan(
 ): PlanEntry[] {
   if (!Array.isArray(raw)) throw invalidField('entries')
   const lines = new Map(
-    requestLinesOf(db, row.requestNos).map((line) => [
+    requestLinesOf(db, row.requestNos, row.no).map((line) => [
       lineKey(line.requestNo, line.requestLineNo),
       line
     ])
@@ -738,7 +749,7 @@ function readPlan(
  * and compartments that accept it without breaking a rule. What finds no room stays to share.
  */
 function propose(db: MockDatabase, row: TourRow): PlanEntry[] {
-  const lines = requestLinesOf(db, row.requestNos)
+  const lines = requestLinesOf(db, row.requestNos, row.no)
   const byKey = new Map(lines.map((line) => [lineKey(line.requestNo, line.requestLineNo), line]))
   const entries: PlanEntry[] = []
   const taken = new Set<string>()
@@ -817,6 +828,8 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
             tab: tour.status === 'entry' || tour.status === 'dispatched' ? 'active' : 'closed',
             vehicleCount: tour.vehicles.length,
             requestCount: tour.requestNos.length,
+            // The orders of the tour in one text, so that « Tournées » of an order can filter on it.
+            orderNos: tour.requestNos,
             quantityL: tour.totals.quantityL,
             capacityL: tour.totals.capacityL,
             plates: tour.vehicles.map((vehicle) => vehicle.plate).join(', ')
@@ -889,7 +902,11 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
         )
         .map((row) => {
           const point = db.deliveryPoints.find(row.deliveryPointNo)
-          const lines = requestLines(row)
+          // What is offered is what is left to load: a part may already be in another tour.
+          const lines = requestLines(row).map((line) => ({
+            ...line,
+            quantity: Math.max(0, line.quantity - loadedOfLine(db, row.no, line.lineNo))
+          }))
           return {
             no: row.no,
             recipientName: point ? (db.customers.find(point.customerNo)?.name ?? '') : '',
@@ -899,6 +916,7 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
             quantityL: lines
               .filter((line) => isLitre(db.products.find(line.productNo)?.unit ?? ''))
               .reduce((sum, line) => sum + line.quantity, 0),
+            status: deliveryRequestStatus(row, todayIso()) === 'planned' ? 'planned' : 'pending',
             summary: lines
               .map((line) => {
                 const product = db.products.find(line.productNo)
@@ -1001,9 +1019,10 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
    * with its driver, who is notified; its pickup note and the delivery notes follow from the
    * order (TRS01-US23). Orders left out of the plan stay pending. */
   router.post(`${BASE}/:no/validate`, { feature: FEATURE, action: 'update' }, (request) => {
-    let row = editable(routeParam(request, 'no'))
+    const row = editable(routeParam(request, 'no'))
+    if (!row.dispatched) throw unprocessable(DISPATCHING_MESSAGES.tourNotDispatched)
     const language = toMockLanguage(request.language)
-    let lines = requestLinesOf(db, row.requestNos)
+    const lines = requestLinesOf(db, row.requestNos, row.no)
     // What the vehicles cannot take stays pending; a broken rule on the plan blocks.
     const blocking = issuesOf(db, row, lines).filter(
       (issue) => issue.code !== 'unplaced' && issue.code !== 'overCapacity'
@@ -1014,29 +1033,7 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
       })
     }
     if (!row.plan.length) throw unprocessable(DISPATCHING_MESSAGES.tourEmptyPlan)
-    // A partial delivery (for instance 5 000 L of a 15 000 L order): the part loaded becomes an
-    // order of its own, the rest stays waiting for another tour.
-    let plan = row.plan
-    let requestNos = row.requestNos
-    for (const line of lines) {
-      const placed = plan
-        .filter((e) => e.requestNo === line.requestNo && e.requestLineNo === line.requestLineNo)
-        .reduce((sum, e) => sum + e.quantity, 0)
-      if (placed <= 0 || placed >= line.quantity) continue
-      const source = db.deliveryRequests.findOrFail(line.requestNo)
-      if (requestLines(source).length > 1) continue
-      const part = splitDeliveryRequest(db, source, placed, request)
-      plan = plan.map((e) =>
-        e.requestNo === line.requestNo ? { ...e, requestNo: part, requestLineNo: 1 } : e
-      )
-      requestNos = requestNos.map((no) => (no === line.requestNo ? part : no))
-    }
-    if (plan !== row.plan) {
-      db.tours.update(row.no, { plan, requestNos, ...stampModified(request) })
-      row = db.tours.findOrFail(row.no)
-      lines = requestLinesOf(db, row.requestNos)
-    }
-    // A request becomes an order line only whole and on one vehicle.
+    // A request goes on one vehicle only; it may be loaded in part (one order, one reference).
     const byRequest = new Map<string, Set<string>>()
     for (const entry of row.plan) {
       byRequest.set(
@@ -1045,15 +1042,7 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
       )
     }
     for (const [requestNo, vehicles] of byRequest) {
-      const full = lines
-        .filter((line) => line.requestNo === requestNo)
-        .every(
-          (line) =>
-            row.plan
-              .filter((e) => e.requestNo === requestNo && e.requestLineNo === line.requestLineNo)
-              .reduce((sum, e) => sum + e.quantity, 0) === line.quantity
-        )
-      if (vehicles.size > 1 || !full) {
+      if (vehicles.size > 1) {
         throw unprocessable(DISPATCHING_MESSAGES.tourRequestSpread, { no: requestNo })
       }
     }
@@ -1103,6 +1092,24 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
       ...stampModified(request)
     })
     return ok(preparationApi(db, db.tours.findOrFail(row.no), toMockLanguage(request.language)))
+  })
+
+  /* « Dispatcher » (meeting of 7 December): an explicit action, not a side effect of saving.
+   * Only a tour with a plan whose rules hold can be dispatched. */
+  router.post(`${BASE}/:no/dispatch`, { feature: FEATURE, action: 'update' }, (request) => {
+    const row = editable(routeParam(request, 'no'))
+    const language = toMockLanguage(request.language)
+    if (!row.plan.length) throw unprocessable(DISPATCHING_MESSAGES.tourEmptyPlan)
+    const blocking = issuesOf(db, row, requestLinesOf(db, row.requestNos, row.no)).filter(
+      (issue) => issue.code !== 'unplaced' && issue.code !== 'overCapacity'
+    )
+    if (blocking.length) {
+      throw unprocessable(DISPATCHING_MESSAGES.tourNotValidable, {
+        details: blocking.map((issue) => issueLabel(language, issue)).join(' ')
+      })
+    }
+    db.tours.update(row.no, { dispatched: true, ...stampModified(request) })
+    return ok(preparationApi(db, db.tours.findOrFail(row.no), language))
   })
 
   router.post(`${BASE}/:no/propose`, { feature: FEATURE, action: 'update' }, (request) => {

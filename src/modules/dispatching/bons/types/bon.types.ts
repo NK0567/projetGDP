@@ -25,8 +25,6 @@ export interface UnitaryBonApi {
   volume15: number
   temperature: number | null
   density: number | null
-  densityMin?: number | null
-  densityMax?: number | null
   invoiced: boolean
   incident: {
     incidentTypeNo: string

@@ -79,6 +79,8 @@ export const PLANNING_OPTION_SETS: Record<string, Record<string, LocalizedText>>
   deliveryRequestStatus: {
     pending: { fr: 'En attente', en: 'Pending' },
     planned: { fr: 'Planifiée', en: 'Planned' },
+    partially_delivered: { fr: 'Partiellement livrée', en: 'Partially delivered' },
+    delivered: { fr: 'Livrée', en: 'Delivered' },
     expired: { fr: 'Expirée', en: 'Expired' },
     rejected: { fr: 'Rejetée', en: 'Rejected' },
     cancelled: { fr: 'Annulée', en: 'Cancelled' }

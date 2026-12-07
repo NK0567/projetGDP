@@ -85,6 +85,7 @@ export default {
   'dispatching.print.close': 'Close',
   'dispatching.print.be': 'Print BEs',
   'dispatching.print.bl': 'Print BLs',
+  'dispatching.print.program': 'Print the programme',
   'dispatching.print.layoutBe': './Source/Report/Layout/PickUpOrder.rdl',
   'dispatching.print.layoutBl': './Source/Report/Layout/PBLFODeliveryNo…'
 }

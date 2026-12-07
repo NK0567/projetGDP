@@ -17,7 +17,9 @@ export function printElement(
     .text-right { text-align: right; } .print-hide { display: none !important; }
     dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 6px 0; }
     dt { color: #555; } dd { margin: 0; }`
-  const extra = options.css ? `@page { size: A4; margin: 8mm; } body { margin: 0; } ${options.css}` : ''
+  const extra = options.css
+    ? `@page { size: A4; margin: 8mm; } body { margin: 0; } ${options.css}`
+    : ''
   win.document.write(
     `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>${style}${extra}</style></head><body>${element.outerHTML}</body></html>`
   )

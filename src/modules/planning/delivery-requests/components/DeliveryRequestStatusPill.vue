@@ -9,6 +9,8 @@ const props = defineProps<{ status: DeliveryRequestStatus }>()
 const TONES: Record<DeliveryRequestStatus, StatusTone> = {
   pending: 'warning',
   planned: 'info',
+  partially_delivered: 'info',
+  delivered: 'success',
   expired: 'danger',
   rejected: 'danger',
   cancelled: 'neutral'

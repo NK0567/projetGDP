@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { Ban, CircleX, ClipboardList, Combine, PackagePlus, Split, Star } from '@lucide/vue'
+import { Ban, CircleX, ClipboardList, Combine, PackagePlus, Route, Split, Star } from '@lucide/vue'
 import { apiErrorMessage } from '@/core/api/apiError'
 import type { MoreAction } from '@/components/shared/MoreActionsMenu.vue'
 import type { CardOpenMode } from '@/composables/cardOpenMode'
@@ -135,7 +135,10 @@ const canCreatePickup = computed(
     !item.value?.rejectedAt &&
     !item.value?.orderCompleted
 )
-const showButtons = computed(() => canSurvey.value || isPickupOrder.value)
+/* Meeting of 7 December: two buttons at the top of a fuel order, « Tournées » and « Bons », list the
+ * tours and the bons that concern it. */
+const isFuelOrder = computed(() => inDispatching.value && !!item.value?.isFuel)
+const showButtons = computed(() => canSurvey.value || isPickupOrder.value || isFuelOrder.value)
 const pickupBusy = ref(false)
 /* « Créer un enlèvement » takes the « Quantité à enlever » set on the line of the order. */
 async function startPickup() {
@@ -158,6 +161,8 @@ function acknowledgeBon() {
   createdBon.value = ''
   router.push({ path: '/dispatching/bons', query: { order: item.value?.no ?? '', open: no } })
 }
+const openTours = () =>
+  router.push({ path: '/dispatching/tours', query: { order: item.value?.no ?? '' } })
 const openBons = () =>
   router.push({ path: '/dispatching/bons', query: { order: item.value?.no ?? '' } })
 
@@ -251,7 +256,16 @@ const moreActions = computed<MoreAction[]>(() => {
           <PackagePlus class="w-4 h-4" /> {{ t('planning.deliveryRequests.pickup.create') }}
         </button>
         <button
-          v-if="isPickupOrder"
+          v-if="isFuelOrder"
+          type="button"
+          class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded border border-border text-card-foreground hover:bg-accent transition"
+          data-testid="order-list-tours"
+          @click="openTours"
+        >
+          <Route class="w-4 h-4" /> {{ t('planning.deliveryRequests.tours') }}
+        </button>
+        <button
+          v-if="isFuelOrder"
           type="button"
           class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded border border-border text-card-foreground hover:bg-accent transition"
           data-testid="order-list-bons"

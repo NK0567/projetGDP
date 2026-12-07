@@ -107,7 +107,10 @@ describe('loading preparation', () => {
       ]
     })
     const kept = saved.data.data as TourApi
-    expect(kept.status).toBe('dispatched')
+    // Saving a plan does not dispatch: « Dispatcher » is its own action (meeting of 7 December).
+    expect(kept.status).toBe('entry')
+    // An unfinished plan cannot be dispatched.
+    expect((await send('post', `${BASE}/${prep.no}/dispatch`, {})).status).toBe(422)
     expect(
       kept.issues.some((issue) => issue.code === 'unplaced' && issue.requestNo === 'DL-2026-0004')
     ).toBe(true)
@@ -163,13 +166,13 @@ describe('loading preparation', () => {
       lines.set(key, (lines.get(key) ?? 0) + entry.quantity)
     }
     expect(proposed.issues.filter((issue) => issue.code === 'compartmentRule')).toHaveLength(0)
-    // By hand: half of a compartment is saved as unfinished, and validation refuses it.
+    // By hand: half of a compartment is saved as unfinished, and dispatching refuses it.
     const first = proposed.plan[0]!
     const half = await send('put', `${BASE}/${prep.no}/plan`, {
       entries: [{ ...first, quantity: Math.floor(first.quantity / 2) }]
     })
     expect(half.status).toBe(200)
-    const validated = await send('post', `${BASE}/${prep.no}/validate`, {})
+    const validated = await send('post', `${BASE}/${prep.no}/dispatch`, {})
     expect(validated.status).toBe(422)
     expect(validated.data.message).toContain('not full')
   })
@@ -225,6 +228,7 @@ describe('loading preparation', () => {
       ]
     })
     expect(patched.status).toBe(200)
+    expect((await send('post', `${BASE}/${prep.no}/dispatch`, {})).status).toBe(200)
     const validated = await send('post', `${BASE}/${prep.no}/validate`, {})
     if (validated.status !== 200) throw new Error(JSON.stringify(validated.data))
     expect(validated.status).toBe(200)

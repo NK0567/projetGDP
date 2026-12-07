@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { statusPillClass } from '@/utils/statusPill'
 import { useI18n } from 'vue-i18n'
 import type { FilterFieldDef } from '@/components/shared/AdvancedFilterPanel.vue'
@@ -131,6 +132,12 @@ const filterDefs: FilterFieldDef[] = [
     labelKey: 'dispatching.tour.col.loadingDate',
     valueType: 'date',
     kind: 'date'
+  },
+  {
+    field: 'orderNos',
+    labelKey: 'dispatching.tour.col.orderNos',
+    valueType: 'string',
+    kind: 'text'
   }
 ]
 
@@ -237,8 +244,23 @@ function setListView(value: string) {
   onUpdateUserFilters([...others, ...view])
 }
 /* « Tournées actives » is the tab that opens by default; a view chosen before stays as it was. */
+const route = useRoute()
+/* Coming from an order (« Tournées »): the list opens narrowed to the tours that carry it, all
+ * views together; otherwise a filter left by an earlier visit is dropped. */
 onMounted(() => {
-  if (!store.userFilters.some((filter) => VIEW_FIELDS.includes(filter.field))) setListView('active')
+  const order = typeof route.query.order === 'string' ? route.query.order : ''
+  const others = store.userFilters.filter(
+    (filter) => filter.field !== 'orderNos' && (!order || !VIEW_FIELDS.includes(filter.field))
+  )
+  if (order) {
+    onUpdateUserFilters([
+      ...others,
+      { field: 'orderNos', valueType: 'string' as const, value: order }
+    ])
+    return
+  }
+  if (others.length !== store.userFilters.length) onUpdateUserFilters(others)
+  if (!others.some((filter) => VIEW_FIELDS.includes(filter.field))) setListView('active')
 })
 </script>
 

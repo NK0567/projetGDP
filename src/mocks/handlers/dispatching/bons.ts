@@ -10,7 +10,7 @@ import type { MockRouter } from '../../http/router'
 import { incidentLists, pickupNoteOf, vehicleCandidate } from '../planning/pickup'
 import { sessionUser } from '../../http/types'
 import { DISPATCHING_MESSAGES } from './messages'
-import { checkDensity, densityRange, checkTemperature, checkVolume } from './measures'
+import { toNumber } from './measures'
 import { registerListAndExport } from './listing'
 
 /** The bons that call for the most action first. */
@@ -82,9 +82,16 @@ export function registerBonHandlers(router: MockRouter, db: MockDatabase): void 
     const unitary = db.unitaryBons.all().map((bon) => unitaryApi(db, bon))
     // The statuses that ask for the most action come first: to send, to confirm, done, cancelled.
     const rank = (status: string) => BON_ACTION_ORDER.indexOf(status)
-    return [...bons.map((bon) => ({ ...bon, kind: 'tour' as const, unitary: null })), ...unitary]
-      .sort((a, b) => b.no.localeCompare(a.no))
-      .map((bon) => ({ ...bon, statusRank: rank(bon.status) }))
+    return (
+      [...bons.map((bon) => ({ ...bon, kind: 'tour' as const, unitary: null })), ...unitary]
+        .sort((a, b) => b.no.localeCompare(a.no))
+        // One value per order, so that a list narrowed to an order finds the bons that carry it.
+        .map((bon) => ({
+          ...bon,
+          requestNos: bon.requestNo ? bon.requestNo.split(' ') : [],
+          statusRank: rank(bon.status)
+        }))
+    )
   }
   registerListAndExport(router, {
     basePath: '/dispatching/bons',
@@ -321,12 +328,14 @@ export function registerBonHandlers(router: MockRouter, db: MockDatabase): void 
         ['volume15', 'Volume à 15°C']
       ] as const) {
         if (body[field] !== undefined)
-          next[field] = blank(body[field]) ? 0 : checkVolume(db, body[field], label)
+          next[field] = blank(body[field]) ? 0 : toNumber(body[field], label)
       }
       if (body.temperature !== undefined)
-        next.temperature = blank(body.temperature) ? null : checkTemperature(db, body.temperature)
+        next.temperature = blank(body.temperature)
+          ? null
+          : toNumber(body.temperature, 'Température')
       if (body.density !== undefined)
-        next.density = blank(body.density) ? null : checkDensity(db, row.productNo, body.density)
+        next.density = blank(body.density) ? null : toNumber(body.density, 'Densité')
       db.unitaryBons.update(row.no, { ...next, ...stampModified(request) })
       return ok(unitaryApi(db, db.unitaryBons.findOrFail(row.no)))
     }
@@ -455,8 +464,6 @@ function unitaryApi(db: MockDatabase, bon: UnitaryBonRow) {
       volume15: bon.volume15,
       temperature: bon.temperature,
       density: bon.density,
-      densityMin: densityRange(db, product?.referenceDensity).min,
-      densityMax: densityRange(db, product?.referenceDensity).max,
       invoiced: bon.invoiced,
       incident: bon.incident
     }

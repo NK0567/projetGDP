@@ -85,7 +85,7 @@ const filterDefs: FilterFieldDef[] = [
     optionsKey: 'bonKind'
   },
   { field: 'tourNo', labelKey: 'dispatching.bon.col.tourNo', valueType: 'string', kind: 'text' },
-  { field: 'requestNo', labelKey: 'dispatching.bon.order', valueType: 'string', kind: 'text' }
+  { field: 'requestNos', labelKey: 'dispatching.bon.order', valueType: 'string', kind: 'text' }
 ]
 
 const detailKeys = ['status', 'kind', 'tourNo', 'plate', 'driverName', 'litres']
@@ -173,7 +173,7 @@ onMounted(() => {
   const order = typeof route.query.order === 'string' ? route.query.order : ''
   const extra = [
     ...(tour ? [{ field: 'tourNo', valueType: 'string' as const, value: tour }] : []),
-    ...(order ? [{ field: 'requestNo', valueType: 'string' as const, value: order }] : [])
+    ...(order ? [{ field: 'requestNos', valueType: 'string' as const, value: order }] : [])
   ]
   const open = typeof route.query.open === 'string' ? route.query.open : ''
   if (open) openFromList(open)

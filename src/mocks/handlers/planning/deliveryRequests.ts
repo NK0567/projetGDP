@@ -57,6 +57,7 @@ import type { MockRouter } from '../../http/router'
 import { sessionUser, type MockRequest } from '../../http/types'
 import { requestPlace, visibleTo } from './perimeter'
 import { pickupNoteOf } from './pickup'
+import { fuelStatusOf, progressOf } from '../dispatching/deliveryProgress'
 import { PLANNING_MESSAGES } from './messages'
 import { readReason } from './planningReasons'
 import { planningSettings } from './settings'
@@ -67,7 +68,15 @@ import { localize, toMockLanguage } from '../../i18n'
 const BASE_PATH = '/planning/delivery-requests'
 
 /** To deliver first, then followed up, then closed without delivery. */
-const STATUS_ACTION_ORDER = ['pending', 'planned', 'expired', 'rejected', 'cancelled']
+const STATUS_ACTION_ORDER = [
+  'pending',
+  'planned',
+  'partially_delivered',
+  'delivered',
+  'expired',
+  'rejected',
+  'cancelled'
+]
 
 type Entry = Pick<
   DeliveryRequestRow,
@@ -138,8 +147,16 @@ export function deliveryRequestsApi(
         productFamily: products.get(line.productNo)?.family ?? '',
         unit: products.get(line.productNo)?.unit ?? ''
       }))
+      const isFuel = requestLines(row).some((line) => products.get(line.productNo)?.isFuel === true)
+      const baseStatus = bon && !row.cancelledAt ? 'planned' : deliveryRequestStatus(row, today)
+      // A fuel order has one status: En attente, Planifiée, Partiellement livrée, Livrée (meeting of
+      // 7 December). The delivered quantity is the sum of its confirmed bons.
+      const progress = isFuel && !row.cancelledAt ? progressOf(db, row.no) : null
+      const fuelStatus = progress ? fuelStatusOf(progress, baseStatus) : null
       return {
         ...row,
+        deliveredQuantity: progress ? progress.delivered : null,
+        remainingQuantity: progress ? progress.remaining : null,
         transportOrderNo: bon && !row.cancelledAt ? bon.no : row.transportOrderNo,
         kind: row.kind ?? 'sale',
         recipientPhone: row.recipientPhone ?? '',
@@ -152,13 +169,11 @@ export function deliveryRequestsApi(
         requiredEquipmentName: equipment.get(row.requiredEquipmentTypeNo ?? '') ?? '',
         lines,
         deliveryMode: row.deliveryMode ?? 'tour',
-        isFuel: requestLines(row).some((line) => products.get(line.productNo)?.isFuel === true),
+        isFuel,
         lineCount: lines.length,
-        status: bon && !row.cancelledAt ? 'planned' : deliveryRequestStatus(row, today),
+        status: fuelStatus ?? baseStatus,
         // The statuses that ask for the most action come first (meeting of 6 December).
-        statusRank: STATUS_ACTION_ORDER.indexOf(
-          bon && !row.cancelledAt ? 'planned' : deliveryRequestStatus(row, today)
-        ),
+        statusRank: STATUS_ACTION_ORDER.indexOf(fuelStatus ?? baseStatus),
         ordererName: customers.get(row.ordererNo) ?? '',
         deliveryPointName: point?.name ?? '',
         recipientName: customers.get(point?.customerNo ?? '') ?? '',

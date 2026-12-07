@@ -3,7 +3,7 @@
  * an action, blue once it is in progress, green when it is done, red or grey when it stopped.
  */
 const WAITING = ['pending', 'entry', 'issued']
-const IN_PROGRESS = ['planned', 'dispatched', 'sent', 'validated']
+const IN_PROGRESS = ['planned', 'partially_delivered', 'dispatched', 'sent', 'validated']
 const DONE = ['confirmed', 'delivered', 'completed']
 const STOPPED = ['rejected', 'expired', 'cancelled']
 

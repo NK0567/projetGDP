@@ -57,6 +57,7 @@ describe('scénario de test du dispatcheur', () => {
     expect(tour.status).toBe('entry')
     const proposed = await run('post', '/dispatching/tours/TOU-0001/propose', {})
     expect(proposed.status).toBe(200)
+    await run('post', '/dispatching/tours/TOU-0001/dispatch', {})
     const valid = await run('post', '/dispatching/tours/TOU-0001/validate', {})
     expect(JSON.stringify(valid.data)).toContain('"success":true')
     const after = data<{ status: string; vehicles: { orderNo: string }[] }>(valid)
@@ -246,6 +247,10 @@ describe('scénario de test du dispatcheur', () => {
     const saved = data<{ status: string }>(
       await run('put', `/dispatching/tours/${tour}/plan`, { entries: trial.plan })
     )
-    expect(saved.status).toBe('dispatched')
+    expect(saved.status).toBe('entry')
+    const dispatched = data<{ status: string }>(
+      await run('post', `/dispatching/tours/${tour}/dispatch`, {})
+    )
+    expect(dispatched.status).toBe('dispatched')
   })
 })

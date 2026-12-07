@@ -16,7 +16,7 @@ const fr = (value: number, digits = 3) =>
 const frInt = (value: number) => value.toLocaleString('fr-FR', { maximumFractionDigits: 0 })
 const raw = (value: unknown) => String(value).replace('.', ',')
 
-function toNumber(value: unknown, label: string): number {
+export function toNumber(value: unknown, label: string): number {
   const number = Number(value)
   if (!Number.isFinite(number))
     throw unprocessable(DISPATCHING_MESSAGES.measureNotNumber, { label })

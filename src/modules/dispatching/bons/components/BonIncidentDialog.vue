@@ -12,7 +12,6 @@ import {
   INCIDENT_TRUCK
 } from '@/modules/planning/loading/domain/incidents'
 import type { PickupNoteApi } from '@/modules/planning/loading/types/pickup.types'
-import { useDispatchingRules } from '@/modules/dispatching/settings/useDispatchingRules'
 import { bonApi } from '../api/bonApi'
 import type { BonApi } from '../types/bon.types'
 
@@ -149,9 +148,6 @@ async function loadCandidates() {
 }
 watch([pointNo, isDeviation], () => isDeviation.value && void loadCandidates())
 
-const { rules, load: loadRules } = useDispatchingRules()
-void loadRules()
-
 const orderRows = computed(() => [
   ...candidates.value.map((item) => ({
     code: item.requestNo,
@@ -159,19 +155,7 @@ const orderRows = computed(() => [
     recipient: item.recipientName,
     product: item.productName,
     quantity: `${item.quantity}`
-  })),
-  // The dispatching settings may take the return to the depot out of the destinations.
-  ...(rules.value.deviation.allowDepotReturn
-    ? [
-        {
-          code: 'depot',
-          label: t('planning.pickup.ops.toDepot'),
-          recipient: t('planning.pickup.ops.toDepot'),
-          product: '',
-          quantity: ''
-        }
-      ]
-    : [])
+  }))
 ])
 const orderLabel = computed(
   () => orderRows.value.find((row) => row.code === requestNo.value)?.label ?? ''
@@ -223,7 +207,7 @@ async function apply() {
     } else if (isDeviation.value) {
       await pickupApi.deviate(props.note.orderNo, pointNo.value, {
         ...body,
-        ...(requestNo.value === 'depot' ? { toDepot: true } : { requestNo: requestNo.value })
+        requestNo: requestNo.value
       })
     } else {
       const found = await pickupApi.vehicleCandidate(props.note.orderNo, vehicleNo.value)

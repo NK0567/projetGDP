@@ -6,6 +6,7 @@ export const tourService = {
   ...createCrudService<TourApi, TourSearchColumn>(tourApi),
   options: tourApi.options,
   validate: tourApi.validate,
+  dispatch: tourApi.dispatch,
   propose: tourApi.propose,
   savePlan: (no: string, entries: PlanEntry[], dryRun = false) =>
     tourApi.savePlan(no, entries, dryRun)

@@ -57,6 +57,7 @@ export async function playDispatchingDemo(server: MockServer): Promise<void> {
     return (created?.data.data as { no?: string } | undefined)?.no ?? null
   }
   const propose = async (no: string) => send('post', `/dispatching/tours/${no}/propose`)
+  const dispatch = async (no: string) => send('post', `/dispatching/tours/${no}/dispatch`)
   const validate = async (no: string) => send('post', `/dispatching/tours/${no}/validate`)
 
   // TOU-0002: dispatched, the plan is saved but not validated.
@@ -67,7 +68,10 @@ export async function playDispatchingDemo(server: MockServer): Promise<void> {
     [['VEH-001', 'VEH-021']],
     2
   )
-  if (second) await propose(second)
+  if (second) {
+    await propose(second)
+    await dispatch(second)
+  }
 
   // TOU-0003: validated, the bons are out and the trucks not yet loaded.
   const third = await makeTour(
@@ -79,6 +83,7 @@ export async function playDispatchingDemo(server: MockServer): Promise<void> {
   )
   if (third) {
     await propose(third)
+    await dispatch(third)
     await validate(third)
   }
 
@@ -92,6 +97,7 @@ export async function playDispatchingDemo(server: MockServer): Promise<void> {
   )
   if (fourth) {
     await propose(fourth)
+    await dispatch(fourth)
     await validate(fourth)
     const tour = (await send('get', `/dispatching/tours/${fourth}`))?.data.data as
       | { vehicles: { orderNo?: string | null }[] }

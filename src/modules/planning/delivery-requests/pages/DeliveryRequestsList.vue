@@ -86,8 +86,8 @@ const searchColumnOptions = computed<{ value: DeliveryRequestSearchColumn; label
 )
 
 /* Order of the columns of the fuel list, as in the Figma title bar (meeting of 6 December): N°,
- * Statut, À traiter, Client, Condition de livraison, Produit, Quantité, Action; the other columns
- * follow. */
+ * Statut, À traiter, Client, Condition de livraison, Produit, Quantité, Quantité livrée, Reste à
+ * livrer (meeting of 7 December: one status, no « Suivi » column); the other columns follow. */
 const FUEL_COLUMN_ORDER = [
   'no',
   'status',
@@ -96,7 +96,8 @@ const FUEL_COLUMN_ORDER = [
   'deliveryMode',
   'productName',
   'quantity',
-  'followUp'
+  'deliveredQuantity',
+  'remainingQuantity'
 ]
 const inOrder = (columns: TableColumn[]) =>
   props.scope === 'fuel'
@@ -108,19 +109,6 @@ const inOrder = (columns: TableColumn[]) =>
         return rank(a) - rank(b)
       })
     : columns
-
-const followUpPillClass = (value: unknown) => {
-  const follow = String(value ?? '')
-  if (!follow) return 'hidden'
-  const tone = ['delivered', 'confirmed'].includes(follow)
-    ? 'bg-emerald-100 text-emerald-800'
-    : ['contested', 'refused'].includes(follow)
-      ? 'bg-rose-100 text-rose-800'
-      : ['postponed', 'to_replan'].includes(follow)
-        ? 'bg-amber-100 text-amber-800'
-        : 'bg-blue-100 text-blue-800'
-  return `inline-block max-w-full truncate rounded-full px-2.5 py-0.5 text-xs font-medium shadow-sm ${tone}`
-}
 
 const tableColumns = computed<TableColumn[]>(() =>
   inOrder([
@@ -198,6 +186,24 @@ const tableColumns = computed<TableColumn[]>(() =>
           : formatDecimal(value, item)
       }
     },
+    ...(props.scope === 'fuel'
+      ? [
+          {
+            sortKey: 'deliveredQuantity',
+            label: t('planning.deliveryRequests.col.deliveredQuantity'),
+            minW: '130px',
+            align: 'right',
+            formatter: formatDecimal
+          } as TableColumn,
+          {
+            sortKey: 'remainingQuantity',
+            label: t('planning.deliveryRequests.col.remainingQuantity'),
+            minW: '130px',
+            align: 'right',
+            formatter: formatDecimal
+          } as TableColumn
+        ]
+      : []),
     {
       sortKey: 'weightKg',
       label: t('planning.deliveryRequests.col.weightKg'),
@@ -214,21 +220,23 @@ const tableColumns = computed<TableColumn[]>(() =>
       badgeClass: statusPillClass,
       formatter: optionLabel('deliveryRequestStatus')
     },
-    {
-      sortKey: 'followUp',
-      label: t('planning.deliveryRequests.col.followUp'),
-      minW: '220px',
-      // In the fuel list the follow-up is a coloured pill like the status (as in the Figma).
-      ...(props.scope === 'fuel' ? { cell: 'badge' as const, badgeClass: followUpPillClass } : {}),
-      formatter: (value, item) => {
-        const row = item as DeliveryRequestApi
-        if (!value) return ''
-        const state = t(`planning.deliveryRequests.followUp.${String(value)}`)
-        return value === 'planned'
-          ? `${state} · ${row.transportOrderNo} · ${formatDate(row.plannedOn, row)}${row.vehiclePlate ? ` · ${row.vehiclePlate}` : ''}`
-          : state
-      }
-    },
+    ...(props.scope === 'fuel'
+      ? []
+      : ([
+          {
+            sortKey: 'followUp',
+            label: t('planning.deliveryRequests.col.followUp'),
+            minW: '220px',
+            formatter: (value, item) => {
+              const row = item as DeliveryRequestApi
+              if (!value) return ''
+              const state = t(`planning.deliveryRequests.followUp.${String(value)}`)
+              return value === 'planned'
+                ? `${state} · ${row.transportOrderNo} · ${formatDate(row.plannedOn, row)}${row.vehiclePlate ? ` · ${row.vehiclePlate}` : ''}`
+                : state
+            }
+          }
+        ] as TableColumn[])),
     {
       sortKey: 'ordererName',
       label: t('planning.deliveryRequests.col.ordererName'),

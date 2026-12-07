@@ -27,6 +27,8 @@ export const tourApi = {
     ),
   validate: (no: string) =>
     data(httpClient.post<SingleResponse<TourApi>>(`${resourcePath(BASE, no)}/validate`, {})),
+  dispatch: (no: string) =>
+    data(httpClient.post<SingleResponse<TourApi>>(`${resourcePath(BASE, no)}/dispatch`, {})),
   propose: (no: string, dryRun = false) =>
     data(httpClient.post<SingleResponse<TourApi>>(`${resourcePath(BASE, no)}/propose`, { dryRun })),
   savePlan: (no: string, entries: PlanEntry[], dryRun = false) =>

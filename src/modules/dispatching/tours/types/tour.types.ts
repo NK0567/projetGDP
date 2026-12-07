@@ -124,8 +124,10 @@ export interface TourOptionsApi {
     deliveryPointName: string
     region: string
     desiredDate: string
-    /** Litres to deliver: what the vehicles are chosen against. */
+    /** Litres left to load: what the vehicles are chosen against. */
     quantityL: number
+    /** « En attente », or « Planifiée » when another tour already carries a part. */
+    status: 'pending' | 'planned'
     summary: string
   }[]
   vehicles: {

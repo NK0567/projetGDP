@@ -1672,7 +1672,16 @@ export function createPlannedOrder(
     plan?: { compartmentNo: number; requestNo: string; requestLineNo: number; quantity: number }[]
   }
 ): string {
-  const { lines, splits } = resolveLines(
+  // A tour bon carries what its compartments hold: an order loaded in part stays one order (one
+  // reference) and its remainder can be taken by another tour, so it is released here first.
+  if (spec.plan?.length) {
+    for (const item of spec.requests) {
+      if (db.deliveryRequests.find(item.no)?.transportOrderNo) {
+        db.deliveryRequests.update(item.no, { transportOrderNo: null })
+      }
+    }
+  }
+  const resolved = resolveLines(
     db,
     null,
     spec.requests.map((item) => ({
@@ -1685,6 +1694,28 @@ export function createPlannedOrder(
     })),
     toMockLanguage(request.language)
   )
+  const { splits } = resolved
+  const lines = spec.plan?.length
+    ? resolved.lines.map((line) => {
+        const loaded = spec
+          .plan!.filter(
+            (entry) =>
+              entry.requestNo === line.deliveryRequestNo &&
+              entry.requestLineNo === (line.requestLineNo ?? 1)
+          )
+          .reduce((sum, entry) => sum + entry.quantity, 0)
+        return loaded > 0 && loaded < line.quantity
+          ? {
+              ...line,
+              weightKg:
+                line.weightKg == null
+                  ? null
+                  : Math.round(line.weightKg * (loaded / line.quantity) * 10) / 10,
+              quantity: loaded
+            }
+          : line
+      })
+    : resolved.lines
   applySplits(db, splits, request)
   const no = nextTransportOrderNo(db)
   syncRequests(db, no, [], requestNos(lines), request)

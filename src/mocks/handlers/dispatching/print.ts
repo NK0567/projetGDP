@@ -40,7 +40,8 @@ export function registerPrintHandlers(router: MockRouter, db: MockDatabase): voi
       name: product.name,
       litres: items.filter((item) => item.code === product.no).reduce((n, i) => n + i.litres, 0)
     }))
-  const shortOf = (productNo: string) => fuelShortCode(db.products.find(productNo)?.name ?? productNo)
+  const shortOf = (productNo: string) =>
+    fuelShortCode(db.products.find(productNo)?.name ?? productNo)
 
   const header = (site: ReturnType<typeof db.sites.find>) => ({
     activity: site?.no ?? '',
@@ -65,7 +66,9 @@ export function registerPrintHandlers(router: MockRouter, db: MockDatabase): voi
       const lineProduct = (lineNo: number) => order.lines.find((line) => line.lineNo === lineNo)
       const compartmentsOf = (lineNos: number[] | null): PrintCompartmentApi[] =>
         uses
-          .filter((use) => use.lines.some((item) => lineNos === null || lineNos.includes(item.lineNo)))
+          .filter((use) =>
+            use.lines.some((item) => lineNos === null || lineNos.includes(item.lineNo))
+          )
           .map((use) => {
             const first = use.lines.find(
               (item) => lineNos === null || lineNos.includes(item.lineNo)
@@ -78,9 +81,7 @@ export function registerPrintHandlers(router: MockRouter, db: MockDatabase): voi
               product: shortOf(lineProduct(first.lineNo)?.productNo ?? '')
             }
           })
-      const products = sum(
-        order.lines.map((line) => productOf(line.productNo, line.quantity))
-      )
+      const products = sum(order.lines.map((line) => productOf(line.productNo, line.quantity)))
       const requestNos = [...new Set(order.lines.map((line) => line.deliveryRequestNo ?? ''))]
       const deliveries: PrintDeliveryApi[] = requestNos.map((requestNo) => {
         const lines = order.lines.filter((line) => (line.deliveryRequestNo ?? '') === requestNo)

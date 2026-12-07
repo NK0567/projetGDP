@@ -130,8 +130,7 @@ const DISPATCHING_FEATURES = [
 ]
 const PLANNING_MANAGEMENT: Record<string, Grant> = {
   ...grant([...PLANNING_REFERENCE, ...PLANNING_OPERATIONS, ...DISPATCHING_FEATURES], FULL),
-  PLANNINGSETTINGS: allRecords(['read', 'update']),
-  DISPATCHSETTINGS: allRecords(['read', 'update'])
+  PLANNINGSETTINGS: allRecords(['read', 'update'])
 }
 /** Execute covers what commits the workshop: validating or refusing a closing, cancelling, adjusting stock. */
 const MAINTENANCE_MANAGEMENT: Record<string, Grant> = {
@@ -201,7 +200,6 @@ export const ROLE_PERMISSIONS: Record<UserProfileCode, Record<string, Grant>> = 
     ...grant([...PLANNING_REFERENCE, ...PLANNING_OPERATIONS], READ_EXPORT),
     MAINTENANCESETTINGS: READ,
     PLANNINGSETTINGS: READ,
-    DISPATCHSETTINGS: READ,
     MYPLANNING: READ
   },
   /* The maintenance manager plans the workshop, validates the closings and follows reliability
@@ -279,7 +277,6 @@ export const ROLE_PERMISSIONS: Record<UserProfileCode, Record<string, Grant>> = 
     LOADING: FULL,
     DISPATCHTOUR: FULL,
     DISPATCHBON: FULL,
-    DISPATCHSETTINGS: allRecords(['read', 'update']),
     FUELREQUEST: allRecords(['read', 'insert', 'update', 'execute', 'export']),
     LIVEMAP: READ,
     PLANNINGDASHBOARD: READ
@@ -367,7 +364,6 @@ export const ROLE_MENUS: Record<UserProfileCode, readonly string[] | 'all'> = {
     'FUELREQUEST',
     'FUELPRODUCT',
     'PRODUCTCOMPATIBILITY',
-    'DISPATCHSETTINGS',
     'PLANNINGDASHBOARD'
   ],
   BILLING: [...PERSONAL, 'CUSTOMERBILLING', 'CARRIERINVOICE'],

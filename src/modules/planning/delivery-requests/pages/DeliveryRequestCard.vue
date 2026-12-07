@@ -57,7 +57,8 @@ const {
   label: (record) => record.deliveryPointName,
   saveErrorFallback: t('planning.deliveryRequests.saveError'),
   initialOpenMode: () => props.initialOpenMode,
-  justCreated: () => !!props.showCreateSuccess
+  justCreated: () => !!props.showCreateSuccess,
+  readAfterSave: () => store.scope === 'fuel'
 })
 
 const pageTitle = computed(() =>

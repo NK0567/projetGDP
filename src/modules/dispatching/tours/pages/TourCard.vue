@@ -77,7 +77,8 @@ const {
   label: (record: TourApi) => record.description || record.no,
   saveErrorFallback: t('dispatching.tour.saveError'),
   initialOpenMode: () => props.initialOpenMode,
-  justCreated: () => !!props.showCreateSuccess
+  justCreated: () => !!props.showCreateSuccess,
+  readAfterSave: () => true
 })
 
 watch(item, (value) => (current.value = value as TourApi | null), { immediate: true })

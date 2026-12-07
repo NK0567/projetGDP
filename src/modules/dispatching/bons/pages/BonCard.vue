@@ -79,7 +79,8 @@ const {
   label: (record) => record.plate || record.no,
   saveErrorFallback: t('dispatching.bon.actionError'),
   initialOpenMode: () => props.initialOpenMode,
-  justCreated: () => !!props.showCreateSuccess
+  justCreated: () => !!props.showCreateSuccess,
+  readAfterSave: () => true
 })
 
 const busy = ref(false)

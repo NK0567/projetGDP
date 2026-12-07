@@ -33,6 +33,12 @@ export interface UseEntityCardOptions<T extends { no: string }> {
   initialOpenMode?: () => CardOpenMode | undefined
   /** The record was just created: open it in edit mode with the success banner. */
   justCreated?: () => boolean
+  /**
+   * Dispatching: once saved (or just created) the record is read again, and the pencil is the only
+   * way to modify it (meeting of 6 December: « tu enregistres, tu entres dans le détail, tu
+   * sélectionnes le crayon pour modifier »). Other modules keep the card in edit mode.
+   */
+  readAfterSave?: () => boolean
 }
 
 /**
@@ -118,6 +124,7 @@ export function useEntityCard<T extends { no: string }>(options: UseEntityCardOp
       store.setCurrentItem(updated)
       await store.fetchItems(store.pagination.page, store.pagination.limit)
       flashSaveSuccess()
+      if (options.readAfterSave?.()) isEditMode.value = false
     } catch (error) {
       saveError.value = apiErrorMessage(error, options.saveErrorFallback)
     } finally {
@@ -152,7 +159,7 @@ export function useEntityCard<T extends { no: string }>(options: UseEntityCardOp
     // The URL of a record just created asks for edit; the reading URL opened again afterwards
     // must read, not stay in edit mode.
     if (options.justCreated?.() && options.initialOpenMode?.() !== 'view') {
-      isEditMode.value = options.canUpdate.value
+      isEditMode.value = options.canUpdate.value && !options.readAfterSave?.()
       flashSaveSuccess()
       return
     }

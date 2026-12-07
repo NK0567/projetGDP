@@ -33,7 +33,7 @@ const error = ref<string | null>(null)
 
 function load(tour: TourApi) {
   current.value = tour
-  plan.value = (tour.plan ?? []).map((entry) => ({ ...entry }))
+  plan.value = tour.plan.map((entry) => ({ ...entry }))
 }
 /* On opening, an editable tour without a saved plan gets the automatic proposal by default
  * (GU Logistique Livraison, Planification d'une tournée, d). It is a trial: it is kept only by
@@ -119,16 +119,10 @@ function choose(vehicleNo: string, compartmentNo: number, volumeL: number | null
   const combine = !!line && combinable(held, line, volumeL)
   const others = plan.value.filter((entry) => combine || !held.includes(entry))
   const next = [...others]
-  const before = plan.value
   if (line) {
     const left = line.quantity - placedOf(line, combine ? [] : held)
     const room = volumeL === null ? left : volumeL - (combine ? usedOf(held) : 0)
     const quantity = Math.max(0, Math.min(room, left))
-    // Nothing left to load for this line: no empty entry, the compartment is left as it was.
-    if (quantity <= 0) {
-      selected.value = null
-      return Promise.resolve(false)
-    }
     next.push({
       vehicleNo,
       compartmentNo,
@@ -138,11 +132,7 @@ function choose(vehicleNo: string, compartmentNo: number, volumeL: number | null
     })
   }
   plan.value = next
-  return run(() => tourService.savePlan(current.value.no, next, true)).then((ok) => {
-    // A refused trial must not leave the window showing a plan the server did not accept.
-    if (!ok) plan.value = before
-    return ok
-  })
+  return run(() => tourService.savePlan(current.value.no, next, true))
 }
 
 const usedOf = (held: PlanEntry[]) => held.reduce((sum, entry) => sum + entry.quantity, 0)
@@ -530,13 +520,15 @@ const ribbon =
                               compartment.usedL < compartment.volumeL)
                           "
                           type="button"
-                          class="mx-auto my-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-accent disabled:opacity-40"
+                          class="mx-auto my-0.5 inline-flex h-5 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-accent disabled:opacity-40"
+                          :class="selected ? 'w-5' : 'px-2.5 text-[10px]'"
                           :disabled="!editable || frozen || busy || blocked(vehicle, compartment)"
                           :aria-label="t('dispatching.tour.product')"
                           :data-testid="`plan-add-${vehicle.vehicleNo}-${compartment.no}`"
                           @click="add(vehicle, compartment)"
                         >
-                          <Plus class="w-3 h-3" />
+                          <Plus v-if="selected" class="w-3 h-3" />
+                          <template v-else>{{ t('dispatching.tour.emptyLabel') }}</template>
                         </button>
                         <span class="flex items-end justify-between gap-1 tabular-nums">
                           <span />
@@ -611,4 +603,21 @@ const ribbon =
             <section>
               <h3 class="text-sm font-semibold mb-1">{{ t('dispatching.tour.check') }}</h3>
               <ChecksPanel :checks="current.checks" options-key="tourCheck" />
-            </sectio
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </Teleport>
+
+  <ConfirmDialog
+    :open="partial !== null"
+    :title="t('dispatching.tour.partialTitle')"
+    :message="t('dispatching.tour.partialAsk')"
+    confirm-first
+    :confirm-label="t('dispatching.tour.partialContinue')"
+    :cancel-label="t('common.cancel')"
+    @confirm="confirmPartial"
+    @cancel="partial = null"
+  />
+</template>

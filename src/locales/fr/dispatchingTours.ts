@@ -137,6 +137,7 @@ export default {
   'dispatching.tour.ofTotal': '(sur {total})',
   'dispatching.tour.noCapacity': 'Capacité inconnue',
   'dispatching.tour.product': 'Produit chargé',
+  'dispatching.tour.emptyLabel': 'Vide',
   'dispatching.tour.emptyCompartment': 'Compartiment vide',
   'dispatching.tour.loaded': 'Chargé',
   'dispatching.tour.openBons': 'Voir les bons',

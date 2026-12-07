@@ -203,7 +203,7 @@ const actions = computed<BonAction[]>(() => {
       icon: Printer,
       group: 'main',
       // The guide prints from the tour: Imprimer leads to the card of the tour, where Imprimer BEs,
-      // Imprimer BLs and Imprimer le programme are. A bon outside a tour has no print of its own.
+      // Imprimer BLs are. A bon outside a tour has no print of its own.
       hidden: bon.kind !== 'tour' || !bon.tourNo,
       run: () =>
         void router.push({

@@ -128,6 +128,7 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
               initialData.kind === 'tour' ? initialData.tourNo : t('dispatching.bon.noTourId')
             "
             disabled
+            class="bg-muted opacity-60"
           />
         </BaseFormField>
         <BaseFormField :label="t('dispatching.bon.plate')">
@@ -184,13 +185,25 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
       </div>
       <div class="space-y-3 min-w-0">
         <BaseFormField :label="t('dispatching.bon.preparedBy')">
-          <FormInput :model-value="initialData.createdBy ?? ''" disabled />
+          <FormInput
+            :model-value="initialData.createdBy ?? ''"
+            class="bg-muted opacity-60"
+            disabled
+          />
         </BaseFormField>
         <BaseFormField :label="t('dispatching.bon.validatedBy')">
-          <FormInput :model-value="initialData.validatedBy ?? ''" disabled />
+          <FormInput
+            :model-value="initialData.validatedBy ?? ''"
+            class="bg-muted opacity-60"
+            disabled
+          />
         </BaseFormField>
         <BaseFormField :label="t('dispatching.bon.createdOn')">
-          <FormInput :model-value="formatDate(initialData.createdAt ?? null)" disabled />
+          <FormInput
+            :model-value="formatDate(initialData.createdAt ?? null)"
+            class="bg-muted opacity-60"
+            disabled
+          />
         </BaseFormField>
         <template v-if="initialData.kind === 'unitary'">
           <BaseFormField :label="t('dispatching.bon.docRef')">
@@ -200,10 +213,15 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
             <FormInput v-model="draft.customsRegime" :maxlength="40" :disabled="disabled" />
           </BaseFormField>
           <BaseFormField :label="t('dispatching.bon.bslNo')">
-            <FormInput v-model="draft.bslNo" :maxlength="40" :disabled="disabled" />
+            <FormInput
+              v-model="draft.bslNo"
+              :maxlength="40"
+              :disabled="disabled"
+              data-testid="bon-bsl"
+            />
           </BaseFormField>
           <BaseFormField :label="t('dispatching.bon.refClient')">
-            <FormInput model-value="" disabled />
+            <FormInput model-value="" class="bg-muted opacity-60" disabled />
           </BaseFormField>
           <BaseFormField :label="t('dispatching.bon.destination')">
             <FormInput v-model="draft.destination" :maxlength="80" :disabled="disabled" />

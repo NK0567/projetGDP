@@ -349,6 +349,12 @@ const SEED: SeedRow[] = [
     deliveryMode: 'pipeline'
   },
   {
+    ...request('DL-2026-0030', 'CLI-011', 'DP-014', 'PRD-006', 10000, null, '2026-09-09', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'pipeline'
+  },
+  {
     ...request('DL-2026-0031', 'CLI-011', 'DP-014', 'PRD-006', 8000, null, '2026-09-09', ''),
     transportOrderNo: null,
     origin: 'request',

@@ -6,8 +6,6 @@ import { apiErrorMessage } from '@/core/api/apiError'
 import type { CardOpenMode } from '@/composables/cardOpenMode'
 import { useEntityCard } from '@/composables/useEntityCard'
 import { usePermissions } from '@/composables/usePermissions'
-import { formatNumber } from '@/utils/format'
-import { printElement } from '@/utils/printElement'
 import PrintRequestDialog from '../../print/components/PrintRequestDialog.vue'
 import TourForm from '../components/TourForm.vue'
 import TourPlanningDialog from '../components/TourPlanningDialog.vue'
@@ -127,29 +125,8 @@ function onPlanChanged(tour: TourApi) {
   void store.fetchItems(store.pagination.page, store.pagination.limit)
 }
 
-/* « Imprimer BEs » and « Imprimer BLs » open the request page of the report; « Imprimer le programme » prints the plan. */
+/* « Imprimer BEs » and « Imprimer BLs » open the request page of the report. */
 const printing = ref<'be' | 'bl' | null>(null)
-
-/* « Imprimer le programme » of a validated tour: the plan of each truck, compartment by compartment. */
-const printable = ref<HTMLElement | null>(null)
-const print = () => printElement(printable.value, item.value?.no ?? '')
-const planRows = computed(() =>
-  (item.value?.plan ?? []).map((entry) => {
-    const vehicle = item.value?.vehicles.find((v) => v.vehicleNo === entry.vehicleNo)
-    const line = item.value?.requestLines.find(
-      (l) => l.requestNo === entry.requestNo && l.requestLineNo === entry.requestLineNo
-    )
-    return {
-      key: `${entry.vehicleNo}-${entry.compartmentNo}-${entry.requestNo}`,
-      truck: vehicle?.plate ?? entry.vehicleNo,
-      compartment: entry.compartmentNo,
-      order: entry.requestNo,
-      recipient: line?.recipientName ?? '',
-      product: line?.productName ?? '',
-      quantity: formatNumber(entry.quantity)
-    }
-  })
-)
 </script>
 
 <template>
@@ -244,14 +221,6 @@ const planRows = computed(() =>
         >
           <Printer class="w-4 h-4" /> {{ t('dispatching.print.bl') }}
         </button>
-        <button
-          type="button"
-          class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded border border-border text-card-foreground hover:bg-accent transition"
-          data-testid="tour-print"
-          @click="print"
-        >
-          <Printer class="w-4 h-4" /> {{ t('dispatching.print.program') }}
-        </button>
       </template>
     </template>
     <template #form>
@@ -285,36 +254,6 @@ const planRows = computed(() =>
       </div>
     </template>
   </CardModalShell>
-
-  <!-- Kept out of sight: the paper plan of the tour, used by « Imprimer ». -->
-  <div v-if="item" class="fixed -left-[9999px] top-0 w-[800px]" aria-hidden="true">
-    <div ref="printable">
-      <h3>{{ item.no }} · {{ item.description }}</h3>
-      <p>{{ item.depotName }} · {{ item.loadingDate }}</p>
-      <table>
-        <thead>
-          <tr>
-            <th>{{ t('dispatching.tour.vehicle') }}</th>
-            <th>{{ t('planning.pickup.compartment') }}</th>
-            <th>{{ t('dispatching.bon.order') }}</th>
-            <th>{{ t('planning.pickup.recipient') }}</th>
-            <th>{{ t('planning.pickup.product') }}</th>
-            <th>L</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in planRows" :key="row.key">
-            <td>{{ row.truck }}</td>
-            <td>{{ row.compartment }}</td>
-            <td>{{ row.order }}</td>
-            <td>{{ row.recipient }}</td>
-            <td>{{ row.product }}</td>
-            <td>{{ row.quantity }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
 
   <PrintRequestDialog
     v-if="item"

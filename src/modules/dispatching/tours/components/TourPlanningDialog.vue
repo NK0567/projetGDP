@@ -344,7 +344,7 @@ const ribbon =
             </button>
           </template>
           <!-- « Imprimer... »: off while the tour is being entered. Once validated it leads back to
-               the card of the tour, where Imprimer BEs, Imprimer BLs and Imprimer le programme are
+               the card of the tour, where Imprimer BEs and Imprimer BLs are
                (GU Logistique Livraison, Impression des bons d'enlèvement et de livraison). -->
           <button
             type="button"

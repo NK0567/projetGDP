@@ -163,5 +163,5 @@ export async function playDispatchingDemo(server: MockServer): Promise<void> {
     await send('post', `/dispatching/bons/unitary/${confirmed}/confirm`, { invoice: true })
   }
 
-  // DL-2026-0031 (pickup) is left without a bon so « Créer un enlèvement » can be shown live.
+  // DL-2026-0031 (pickup) and DL-2026-0030 (pipeline) are left without a bon so « Créer un enlèvement » can be shown live for both.
 }

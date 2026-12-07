@@ -91,12 +91,12 @@ function onSort(key: string, direction: 'ASC' | 'DESC') {
   sortDirection.value = direction
 }
 
-const hasActions = computed(() => !!slots.actions)
+/* Read at each render: the actions slot may appear later (a list that becomes editable). */
+const hasActions = () => !!slots.actions
 /* The actions column has an empty header so that the borders line up. */
-const headerColumns = computed<TableColumn[]>(() =>
-  hasActions.value ? [...props.columns, { sortKey: '__actions', label: '' }] : props.columns
-)
-const columnCount = computed(() => props.columns.length + (hasActions.value ? 1 : 0))
+const headerColumns = (): TableColumn[] =>
+  hasActions() ? [...props.columns, { sortKey: '__actions', label: '' }] : props.columns
+const columnCount = () => props.columns.length + (hasActions() ? 1 : 0)
 const cellClass = 'px-2 py-1.5 text-card-foreground min-w-0 text-xs lg:text-sm align-top'
 </script>
 
@@ -145,14 +145,14 @@ const cellClass = 'px-2 py-1.5 text-card-foreground min-w-0 text-xs lg:text-sm a
     <div class="border border-border rounded overflow-x-auto">
       <table class="w-full text-sm">
         <SortableTableHeader
-          :columns="headerColumns"
+          :columns="headerColumns()"
           :sort-by="sortBy"
           :sort-direction="sortDirection"
           @sort="onSort"
         />
         <tbody class="divide-y divide-border">
           <tr v-if="!shown.length">
-            <td :colspan="columnCount" class="px-3 py-4 text-sm text-muted-foreground">
+            <td :colspan="columnCount()" class="px-3 py-4 text-sm text-muted-foreground">
               {{ rows.length ? t('common.subList.noMatch') : emptyText }}
             </td>
           </tr>
@@ -177,7 +177,7 @@ const cellClass = 'px-2 py-1.5 text-card-foreground min-w-0 text-xs lg:text-sm a
                 {{ textOf(row, column) }}
               </slot>
             </td>
-            <td v-if="hasActions" class="px-2 py-1 text-right whitespace-nowrap" @click.stop>
+            <td v-if="hasActions()" class="px-2 py-1 text-right whitespace-nowrap" @click.stop>
               <slot name="actions" :row="row" />
             </td>
           </tr>

@@ -537,7 +537,7 @@ defineExpose({ ...expose, isComplete })
         </p>
         <div v-else class="overflow-x-auto rounded border border-border">
           <table class="w-full text-sm">
-            <thead class="bg-[#d9eeee] text-left text-xs font-semibold text-[#273142]">
+            <thead class="bg-muted/60 text-left text-xs font-semibold text-muted-foreground">
               <tr>
                 <th v-if="!disabled" class="w-10 px-3 py-2"></th>
                 <th class="px-3 py-2">{{ t('dispatching.tour.col.requestNo') }}</th>
@@ -574,35 +574,13 @@ defineExpose({ ...expose, isComplete })
                 </td>
                 <td class="px-3 py-2 text-primary font-medium">{{ request.no }}</td>
                 <td v-if="shown('pump')" class="px-3 py-2">
-                  <div
-                    class="inline-flex rounded-full bg-muted p-0.5 text-xs"
-                    role="group"
+                  <ToggleSwitch
+                    :model-value="pumpOf(request.no)"
+                    :disabled="disabled"
                     :aria-label="t('dispatching.tour.col.pump')"
                     :data-testid="`pump-${request.no}`"
-                  >
-                    <button
-                      type="button"
-                      class="rounded-full px-2.5 py-0.5 disabled:cursor-not-allowed"
-                      :class="
-                        !pumpOf(request.no) ? 'bg-[#2e3648] text-white' : 'text-muted-foreground'
-                      "
-                      :disabled="disabled"
-                      @click="setPump(request.no, false)"
-                    >
-                      {{ t('common.no') }}
-                    </button>
-                    <button
-                      type="button"
-                      class="rounded-full px-2.5 py-0.5 disabled:cursor-not-allowed"
-                      :class="
-                        pumpOf(request.no) ? 'bg-[#2e3648] text-white' : 'text-muted-foreground'
-                      "
-                      :disabled="disabled"
-                      @click="setPump(request.no, true)"
-                    >
-                      {{ t('common.yes') }}
-                    </button>
-                  </div>
+                    @update:model-value="setPump(request.no, $event)"
+                  />
                 </td>
                 <td v-if="shown('desiredDate')" class="px-3 py-2">
                   {{ request.desiredDate ? formatDate(request.desiredDate) : '-' }}

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ClipboardList, Minus, Plus, Truck, User, X } from '@lucide/vue'
+import { ClipboardList, Eraser, Minus, Plus, Save, Sparkles, Truck, User, X } from '@lucide/vue'
 import { apiErrorMessage } from '@/core/api/apiError'
 import { formatNumber } from '@/utils/format'
 import truckUrl from '@/assets/truck-box.webp'
@@ -264,6 +264,8 @@ const tone = (vehicle: TourVehicleApi): 'ok' | 'warn' | 'idle' => {
 }
 /* The reference design writes the litre as a bare "L". */
 const unitLabel = (unit: string) => (/^litres?$/i.test(unit) ? 'L' : unit)
+const ribbon =
+  'cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded border border-border text-card-foreground hover:bg-accent transition disabled:opacity-50 disabled:cursor-not-allowed'
 const toneClass = { ok: 'bg-[#dcfce7]', warn: 'bg-[#fee2e2]', idle: 'bg-white' } as const
 /* Meeting of 7 December: the compartment that breaks a rule turns red; TourIssues says why. */
 const faulty = (vehicle: TourVehicleApi, compartment: TourCompartmentApi) =>
@@ -316,30 +318,33 @@ const frozen = computed(
             <template v-if="editable && !frozen">
               <button
                 type="button"
-                class="cursor-pointer px-2 py-1.5 text-xs text-[#176b6b] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                :class="ribbon"
                 :disabled="busy || !plan.length"
                 data-testid="plan-reset"
                 @click="reset"
               >
-                {{ t('dispatching.tour.reset') }}
+                <Eraser class="w-4 h-4" /> {{ t('dispatching.tour.reset') }}
               </button>
               <button
                 type="button"
-                class="cursor-pointer rounded border border-[#36434e]/70 bg-white px-3 py-1.5 text-xs text-[#36434e] hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+                :class="ribbon"
                 :disabled="busy || !current.vehicles.length"
                 data-testid="plan-propose"
                 @click="propose"
               >
-                {{ t('dispatching.tour.autoProposal') }}
+                <Sparkles class="w-4 h-4 text-primary" /> {{ t('dispatching.tour.autoProposal') }}
               </button>
               <button
                 type="button"
-                class="cursor-pointer rounded bg-[#176b6b] px-3 py-1.5 text-xs text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                :class="[
+                  ribbon,
+                  'bg-primary text-primary-foreground border-primary hover:opacity-90 hover:bg-primary'
+                ]"
                 :disabled="busy || !plan.length"
                 data-testid="plan-save"
                 @click="save"
               >
-                {{ t('dispatching.tour.save') }}
+                <Save class="w-4 h-4" /> {{ t('dispatching.tour.save') }}
               </button>
             </template>
             <button
@@ -463,7 +468,13 @@ const frozen = computed(
                 <div
                   class="absolute flex flex-col overflow-hidden"
                   :class="toneClass[tone(vehicle)]"
-                  style="left: 0.9%; right: 1.3%; top: 2.9%; height: 61%; padding: 1.3% 1.7% 0 3%"
+                  style="
+                    left: 2.4%;
+                    right: 2.4%;
+                    top: 3.6%;
+                    height: 61.6%;
+                    padding: 1.7% 0.7% 0 1.6%;
+                  "
                 >
                   <h3
                     class="flex items-center gap-2 text-[clamp(9px,1.35cqw,16px)] leading-none text-[#36434e]"
@@ -483,7 +494,7 @@ const frozen = computed(
                     <User class="ml-1 h-[1.6cqw] min-h-3 w-[1.6cqw] min-w-3 shrink-0" />
                     <span>{{ vehicle.driverName || t('dispatching.tour.noDriver') }}</span>
                   </h3>
-                  <div class="mt-[2.1%] grid grid-cols-4 gap-[1%]">
+                  <div class="mt-[1.7%] grid grid-cols-4 gap-[0.55%]">
                     <div
                       v-for="compartment in vehicle.compartments"
                       :key="compartment.no"

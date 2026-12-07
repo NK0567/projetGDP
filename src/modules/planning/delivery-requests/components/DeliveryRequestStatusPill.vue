@@ -21,5 +21,11 @@ const label = computed(() => optionsStore.getOptionLabel('deliveryRequestStatus'
 </script>
 
 <template>
-  <StatusPill :label="label" :tone="TONES[status]" />
+  <span
+    v-if="status === 'partially_delivered'"
+    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap bg-violet-100 text-violet-700"
+  >
+    {{ label }}
+  </span>
+  <StatusPill v-else :label="label" :tone="TONES[status]" />
 </template>

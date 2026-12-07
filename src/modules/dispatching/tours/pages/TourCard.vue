@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ListChecks, PackageCheck, Printer, Send } from '@lucide/vue'
 import { apiErrorMessage } from '@/core/api/apiError'
@@ -82,6 +82,18 @@ const {
 })
 
 watch(item, (value) => (current.value = value as TourApi | null), { immediate: true })
+
+/* A tour just created has only its basic information: the card opens in edition so that the orders
+ * and the trucks can be added right away (« Ajouter une commande », « Ajouter un camion »). */
+watch(
+  () => [item.value?.no, props.showCreateSuccess] as const,
+  async ([no, created]) => {
+    if (!no || !created || props.initialOpenMode === 'view') return
+    await nextTick()
+    if (!isEditMode.value && canUpdate.value) enterEditMode()
+  },
+  { immediate: true }
+)
 
 const frozen = computed(
   () => item.value?.status === 'validated' || item.value?.status === 'confirmed'

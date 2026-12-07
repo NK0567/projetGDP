@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { TourApi } from '@/modules/dispatching/tours/types/tour.types'
+import { seedAudit } from '../../fixtures/seedAudit'
+import { todayIso } from '@/utils/date'
 import { call, createTestServer } from '../../testing'
 import type { MockServer } from '../../index'
 
@@ -112,6 +114,31 @@ describe('loading preparation', () => {
     const reread = (await call(server, 'get', `${BASE}/${prep.no}`, { as: 'DSP001' })).data
       .data as TourApi
     expect(reread.plan).toHaveLength(1)
+  })
+
+  it('offers only the drivers available on the loading day, and no assigned driver on leave', async () => {
+    const read = async () =>
+      (await call(server, 'get', `${BASE}/options`, { as: 'DSP001', language: 'en' })).data
+        .data as { drivers: { no: string }[]; vehicles: { assignedDriverNo: string | null }[] }
+    const before = await read()
+    const driver = before.drivers[0]!.no
+    server.db.leaveRequests.insert({
+      no: 'LR-TOUR',
+      employeeNo: driver,
+      leaveTypeNo: 'CP',
+      startDate: todayIso(),
+      endDate: todayIso(),
+      status: 'approved',
+      reason: '',
+      submittedAt: '2026-09-01T08:00:00',
+      decisionComment: '',
+      decidedAt: '2026-09-02T08:00:00',
+      decidedBy: 'FLT001',
+      ...seedAudit
+    })
+    const after = await read()
+    expect(after.drivers.some((item) => item.no === driver)).toBe(false)
+    expect(after.vehicles.some((item) => item.assignedDriverNo === driver)).toBe(false)
   })
 
   it('refuses a driver twice in the same tour', async () => {

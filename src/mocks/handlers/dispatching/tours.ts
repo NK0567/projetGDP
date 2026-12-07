@@ -26,6 +26,7 @@ import { sessionUser } from '../../http/types'
 import { ok } from '../../http/responses'
 import type { MockRouter } from '../../http/router'
 import { localize, toMockLanguage, type MockLanguage } from '../../i18n'
+import { createAvailability } from '../fleet/availability'
 import { driverEmployees, driverFacts, ineligibilityText } from '../fleet/drivers'
 import { activeLinks, coupledWith } from '../fleet/links'
 import { vehicleStatuses } from '../fleet/vehicleState'
@@ -605,11 +606,14 @@ function readHeader(
     if (!db.vehicles.find(vehicleNo)) throw invalidField('vehicles')
     const trailerNo = readString(entry, 'trailerNo') || null
     if (trailerNo && !db.vehicles.find(trailerNo)) throw invalidField('vehicles')
-    // Left empty, the driver is the one assigned to the tractor.
-    const driverNo =
-      readString(entry, 'driverNo') ||
-      activeLinks(db).assignmentByVehicle.get(vehicleNo)?.employeeNo ||
-      null
+    // Left empty, the driver is the one assigned to the tractor, if he can drive.
+    const assigned = activeLinks(db).assignmentByVehicle.get(vehicleNo)?.employeeNo ?? null
+    const assignedEmployee = assigned ? db.employees.find(assigned) : undefined
+    // The assigned driver comes along only when he can drive today; otherwise it is left to choose.
+    const assignedFits =
+      !!assignedEmployee &&
+      !driverIneligibility(driverFacts(db, assignedEmployee, todayIso())).length
+    const driverNo = readString(entry, 'driverNo') || (assignedFits ? assigned : null)
     if (driverNo && !db.employees.find(driverNo)) throw invalidField('vehicles')
     if (driverNo) {
       const employee = db.employees.find(driverNo)!
@@ -833,6 +837,32 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
     const types = new Map(db.vehicleTypes.all().map((type) => [type.no, type]))
     const statuses = vehicleStatuses(db)
     const links = activeLinks(db)
+    // Only what can really go out on the loading day is offered, by the check the fleet uses for
+    // its trips (fit for the road, on leave, held by another trip). What the preparation already
+    // holds stays listed so that its lines keep their names.
+    const day = request.query?.loadingDate ? String(request.query.loadingDate) : todayIso()
+    const availability = createAvailability(
+      db,
+      { start: `${day}T00:00:00`, end: `${day}T23:59:59` },
+      toMockLanguage(request.language)
+    )
+    const held = except ? (db.tours.find(except)?.vehicles ?? []) : []
+    const heldVehicle = (no: string) => held.some((v) => v.vehicleNo === no || v.trailerNo === no)
+    const heldDriver = (no: string) => held.some((v) => v.driverNo === no)
+    const vehicleFree = (no: string, motorized: boolean) =>
+      heldVehicle(no) ||
+      !availability
+        .vehicleUnavailability(no, motorized ? 'motorized' : 'towed')
+        .some((item) => item.code === 'unusable' || item.code === 'busy')
+    const driverFree = (no: string) =>
+      heldDriver(no) || availability.driverUnavailability(no).length === 0
+    // The driver assigned to a tractor comes with it only when he can drive that day.
+    const assignedFree = (no: string | undefined) => {
+      const employee = no ? db.employees.find(no) : undefined
+      return employee && driverEmployees(db).some((d) => d.no === no) && driverFree(employee.no)
+        ? employee.no
+        : null
+    }
     const options: TourOptionsApi = {
       depots: db.sites
         .all()
@@ -882,7 +912,11 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
         .all()
         .filter((vehicle) => {
           const status = statuses.get(vehicle.no)
-          return !vehicle.removal && (!status || isUsable(status.status))
+          return (
+            !vehicle.removal &&
+            (!status || isUsable(status.status)) &&
+            vehicleFree(vehicle.no, types.get(vehicle.vehicleTypeNo)?.motorized ?? false)
+          )
         })
         .map((vehicle) => ({
           no: vehicle.no,
@@ -896,7 +930,7 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
           coupledTrailerNo: links.couplingByVehicle.has(vehicle.no)
             ? coupledWith(links.couplingByVehicle.get(vehicle.no)!, vehicle.no)
             : null,
-          assignedDriverNo: links.assignmentByVehicle.get(vehicle.no)?.employeeNo ?? null,
+          assignedDriverNo: assignedFree(links.assignmentByVehicle.get(vehicle.no)?.employeeNo),
           // What the truck can load with its coupled tanker: the choice only offers the trucks
           // that cover the quantity of the chosen orders (meeting, Nouvelle tournée).
           capacityL: compartmentsOfVehicle(db, {
@@ -909,7 +943,12 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
         })),
       // Only the drivers who may drive today are offered (licence, documents, status).
       drivers: driverEmployees(db)
-        .filter((employee) => !driverIneligibility(driverFacts(db, employee, todayIso())).length)
+        .filter(
+          (employee) =>
+            (heldDriver(employee.no) ||
+              !driverIneligibility(driverFacts(db, employee, todayIso())).length) &&
+            driverFree(employee.no)
+        )
         .map((employee) => ({
           no: employee.no,
           name: `${employee.firstName} ${employee.lastName}`

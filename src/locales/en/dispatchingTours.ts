@@ -19,6 +19,7 @@ export default {
   'dispatching.bon.line.shipped': 'Volume shipped',
   'dispatching.bon.line.unit': 'Unit code',
   'dispatching.bon.line.temperature': 'Temperature',
+  'dispatching.bon.line.none': 'No line.',
   'dispatching.bon.line.density': 'Density',
   'dispatching.bon.noTourId': '-1',
   'dispatching.tour.col.pump': 'Pump',

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import RecordSubList, { type SubListColumn } from '@/components/shared/RecordSubList.vue'
 import { useEntityForm } from '@/composables/useEntityForm'
 import { formatDate, formatDateTime, formatNumber } from '@/utils/format'
 import { bonApi } from '../api/bonApi'
@@ -44,6 +45,37 @@ const { draft, expose } = useEntityForm({
   labelOf: (field) => t(`dispatching.bon.${field}`)
 })
 defineExpose(expose)
+
+/* « Lignes »: the single line of the bon, in the sub-list used everywhere in the cards; the
+ * volumes and measures to fill are inputs in their cells. */
+const lineColumns = computed<SubListColumn[]>(() => [
+  { sortKey: 'article', label: t('dispatching.bon.line.article'), minW: '100px' },
+  { sortKey: 'product', label: t('dispatching.bon.line.product'), minW: '130px' },
+  { sortKey: 'toPickUp', label: t('dispatching.bon.line.toPickUp'), align: 'right' },
+  { sortKey: 'pickedUp', label: t('dispatching.bon.line.pickedUp'), minW: '130px' },
+  { sortKey: 'volume15', label: t('dispatching.bon.line.volume15'), minW: '130px' },
+  { sortKey: 'toDeliver', label: t('dispatching.bon.line.toDeliver'), align: 'right' },
+  { sortKey: 'toInvoice', label: t('dispatching.bon.line.toInvoice'), align: 'right' },
+  { sortKey: 'shipped', label: t('dispatching.bon.line.shipped'), align: 'right' },
+  { sortKey: 'unit', label: t('dispatching.bon.line.unit') },
+  { sortKey: 'temperature', label: t('dispatching.bon.line.temperature'), minW: '110px' },
+  { sortKey: 'density', label: t('dispatching.bon.line.density'), minW: '110px' }
+])
+const lineRows = computed(() => [
+  {
+    article: props.initialData.unitary?.productNo ?? '',
+    product: props.initialData.products ?? '',
+    toPickUp: formatNumber(props.initialData.litres ?? 0),
+    pickedUp: null,
+    volume15: null,
+    toDeliver: formatNumber(props.initialData.litres ?? 0),
+    toInvoice: '0',
+    shipped: '0,00',
+    unit: t('dispatching.bon.litre'),
+    temperature: null,
+    density: null
+  }
+])
 
 /* Code camion: choosing a truck fills driver, permit and carrier (GU Logistique Livraison, 2.3). */
 async function onTruck(value: string) {
@@ -199,100 +231,54 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
       :summary="[`${formatNumber(Number(draft.pickedUp) || 0)} L`]"
     >
       <div class="xl:col-span-2 min-w-0 overflow-x-auto">
-        <table class="w-full text-sm" data-testid="bon-lines">
-          <thead class="text-xs text-muted-foreground">
-            <tr class="border-b border-border">
-              <th class="px-2 py-1.5 text-left font-medium">
-                {{ t('dispatching.bon.line.article') }}
-              </th>
-              <th class="px-2 py-1.5 text-left font-medium">
-                {{ t('dispatching.bon.line.product') }}
-              </th>
-              <th class="px-2 py-1.5 text-right font-medium">
-                {{ t('dispatching.bon.line.toPickUp') }}
-              </th>
-              <th class="px-2 py-1.5 text-right font-medium">
-                {{ t('dispatching.bon.line.pickedUp') }}
-              </th>
-              <th class="px-2 py-1.5 text-right font-medium">
-                {{ t('dispatching.bon.line.volume15') }}
-              </th>
-              <th class="px-2 py-1.5 text-right font-medium">
-                {{ t('dispatching.bon.line.toDeliver') }}
-              </th>
-              <th class="px-2 py-1.5 text-right font-medium">
-                {{ t('dispatching.bon.line.toInvoice') }}
-              </th>
-              <th class="px-2 py-1.5 text-right font-medium">
-                {{ t('dispatching.bon.line.shipped') }}
-              </th>
-              <th class="px-2 py-1.5 text-left font-medium">
-                {{ t('dispatching.bon.line.unit') }}
-              </th>
-              <th class="px-2 py-1.5 text-right font-medium">
-                {{ t('dispatching.bon.line.temperature') }}
-              </th>
-              <th class="px-2 py-1.5 text-right font-medium">
-                {{ t('dispatching.bon.line.density') }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="border-b border-border">
-              <td class="px-2 py-1.5">{{ initialData.unitary?.productNo ?? '' }}</td>
-              <td class="px-2 py-1.5">{{ initialData.products }}</td>
-              <td class="px-2 py-1.5 text-right tabular-nums">
-                {{ formatNumber(initialData.litres ?? 0) }}
-              </td>
-              <td class="px-2 py-1.5 w-32">
-                <FormInput
-                  :model-value="draft.pickedUp"
-                  type="number"
-                  :min="0"
-                  :disabled="disabled"
-                  data-testid="bon-picked-up"
-                  @update:model-value="draft.pickedUp = Number($event) || 0"
-                />
-              </td>
-              <td class="px-2 py-1.5 w-32">
-                <FormInput
-                  :model-value="draft.volume15"
-                  type="number"
-                  :min="0"
-                  :disabled="disabled"
-                  data-testid="bon-volume15"
-                  @update:model-value="draft.volume15 = Number($event) || 0"
-                />
-              </td>
-              <td class="px-2 py-1.5 text-right tabular-nums">
-                {{ formatNumber(initialData.litres ?? 0) }}
-              </td>
-              <td class="px-2 py-1.5 text-right tabular-nums">0</td>
-              <td class="px-2 py-1.5 text-right tabular-nums">0,00</td>
-              <td class="px-2 py-1.5">{{ t('dispatching.bon.litre') }}</td>
-              <td class="px-2 py-1.5 w-28">
-                <FormInput
-                  :model-value="draft.temperature"
-                  type="number"
-                  :step="0.1"
-                  :disabled="disabled"
-                  data-testid="bon-temperature"
-                  @update:model-value="draft.temperature = number($event)"
-                />
-              </td>
-              <td class="px-2 py-1.5 w-28">
-                <FormInput
-                  :model-value="draft.density"
-                  type="number"
-                  :step="0.001"
-                  :disabled="disabled"
-                  data-testid="bon-density"
-                  @update:model-value="draft.density = number($event)"
-                />
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <RecordSubList
+          :rows="lineRows"
+          :columns="lineColumns"
+          row-key="article"
+          :empty-text="t('dispatching.bon.line.none')"
+          data-testid="bon-lines"
+        >
+          <template #cell-pickedUp>
+            <FormInput
+              :model-value="draft.pickedUp"
+              type="number"
+              :min="0"
+              :disabled="disabled"
+              data-testid="bon-picked-up"
+              @update:model-value="draft.pickedUp = Number($event) || 0"
+            />
+          </template>
+          <template #cell-volume15>
+            <FormInput
+              :model-value="draft.volume15"
+              type="number"
+              :min="0"
+              :disabled="disabled"
+              data-testid="bon-volume15"
+              @update:model-value="draft.volume15 = Number($event) || 0"
+            />
+          </template>
+          <template #cell-temperature>
+            <FormInput
+              :model-value="draft.temperature"
+              type="number"
+              :step="0.1"
+              :disabled="disabled"
+              data-testid="bon-temperature"
+              @update:model-value="draft.temperature = number($event)"
+            />
+          </template>
+          <template #cell-density>
+            <FormInput
+              :model-value="draft.density"
+              type="number"
+              :step="0.001"
+              :disabled="disabled"
+              data-testid="bon-density"
+              @update:model-value="draft.density = number($event)"
+            />
+          </template>
+        </RecordSubList>
         <p
           v-if="unitary?.densityMin != null && unitary?.densityMax != null"
           class="text-xs text-muted-foreground mt-2"

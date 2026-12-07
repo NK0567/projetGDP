@@ -3,6 +3,7 @@ import { nextNo } from '../../db/numbering'
 import type { UnitaryBonRow } from '../../fixtures/dispatching/unitaryBons'
 import { readBody, routeParam, stampCreated, stampModified } from '../../http/crudResource'
 import { conflict, notFound, unprocessable } from '../../http/errors'
+import { todayIso } from '@/utils/date'
 import { invalidField, readDate, readNumber, readString } from '../../http/input'
 import { ok } from '../../http/responses'
 import type { MockRouter } from '../../http/router'
@@ -252,6 +253,7 @@ export function registerBonHandlers(router: MockRouter, db: MockDatabase): void 
         permit: '',
         carrierName: '',
         bslNo: '',
+        bslDate: todayIso(),
         docRef: '000',
         customsRegime: '',
         destination: 'Ville',
@@ -312,6 +314,7 @@ export function registerBonHandlers(router: MockRouter, db: MockDatabase): void 
         if (body[field] !== undefined) next[field] = readString(body, field)
       }
       if (body.validUntil !== undefined) next.validUntil = readDate(body, 'validUntil')
+      if (body.bslDate !== undefined) next.bslDate = readDate(body, 'bslDate')
       const blank = (value: unknown) => value === null || value === ''
       for (const [field, label] of [
         ['pickedUp', 'Volume enlevé'],
@@ -441,6 +444,7 @@ function unitaryApi(db: MockDatabase, bon: UnitaryBonRow) {
       depotSiteNo: bon.depotSiteNo,
       permit: bon.permit,
       carrierName: bon.carrierName,
+      bslDate: bon.bslDate ?? bon.createdAt.slice(0, 10),
       docRef: bon.docRef,
       customsRegime: bon.customsRegime,
       destination: bon.destination,

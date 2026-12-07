@@ -14,6 +14,7 @@ export interface UnitaryBonApi {
   depotSiteNo: string
   permit: string
   carrierName: string
+  bslDate?: string | null
   docRef: string
   customsRegime: string
   destination: string
@@ -82,6 +83,7 @@ export interface UnitaryBonInput {
   permit?: string
   carrierName?: string
   bslNo?: string
+  bslDate?: string | null
   docRef?: string
   customsRegime?: string
   destination?: string

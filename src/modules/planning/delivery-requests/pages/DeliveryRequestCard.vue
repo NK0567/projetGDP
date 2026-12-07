@@ -143,12 +143,19 @@ async function startPickup() {
   pickupBusy.value = true
   try {
     const bon = await bonApi.createUnitary(item.value.no)
-    await router.push({ path: '/dispatching/bons', query: { order: item.value.no, open: bon.no } })
+    createdBon.value = bon.no
   } catch (cause) {
     saveError.value = apiErrorMessage(cause, t('planning.deliveryRequests.pickup.error'))
   } finally {
     pickupBusy.value = false
   }
+}
+/* « Le bon … a été créé » then « OK »: the bon opens once the message is acknowledged (GU, 2.2.1). */
+const createdBon = ref('')
+function acknowledgeBon() {
+  const no = createdBon.value
+  createdBon.value = ''
+  router.push({ path: '/dispatching/bons', query: { order: item.value?.no ?? '', open: no } })
 }
 const openBons = () =>
   router.push({ path: '/dispatching/bons', query: { order: item.value?.no ?? '' } })
@@ -324,6 +331,17 @@ const moreActions = computed<MoreAction[]>(() => {
       </div>
     </template>
   </CardModalShell>
+
+  <ConfirmDialog
+    :open="!!createdBon"
+    :title="t('planning.deliveryRequests.pickup.createdTitle')"
+    :message="t('planning.deliveryRequests.pickup.created', { no: createdBon })"
+    :confirm-label="t('dispatching.bon.ok')"
+    hide-cancel
+    data-testid="pickup-created"
+    @confirm="acknowledgeBon"
+    @cancel="acknowledgeBon"
+  />
 
   <ConfirmDialog
     :open="splitting"

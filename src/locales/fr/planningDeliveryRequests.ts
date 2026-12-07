@@ -98,6 +98,8 @@ export default {
   'planning.deliveryRequests.pickup.generate': 'Générer le bon',
   'planning.deliveryRequests.pickup.quantity': 'Quantité à enlever (L)',
   'planning.deliveryRequests.pickup.quantityHint': 'Entre 1 et {max} L',
+  'planning.deliveryRequests.pickup.createdTitle': 'Enlèvement créé',
+  'planning.deliveryRequests.pickup.created': 'Le bon {no} a été créé.',
   'planning.deliveryRequests.pickup.error': 'Le bon n’a pas pu être créé.',
   'planning.deliveryRequests.survey.open': 'Donner mon avis',
   'planning.deliveryRequests.survey.hint':

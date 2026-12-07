@@ -97,6 +97,8 @@ export default {
   'planning.deliveryRequests.pickup.generate': 'Generate the bon',
   'planning.deliveryRequests.pickup.quantity': 'Quantity to pick up (L)',
   'planning.deliveryRequests.pickup.quantityHint': 'Between 1 and {max} L',
+  'planning.deliveryRequests.pickup.createdTitle': 'Pickup created',
+  'planning.deliveryRequests.pickup.created': 'The bon {no} has been created.',
   'planning.deliveryRequests.pickup.error': 'The bon could not be created.',
   'planning.deliveryRequests.survey.open': 'Give my opinion',
   'planning.deliveryRequests.survey.hint':

@@ -26,6 +26,7 @@ const flat = (bon: Partial<BonApi>) => ({
   carrierName: bon.unitary?.carrierName ?? '',
   depotSiteNo: bon.unitary?.depotSiteNo ?? bon.depotSiteNo ?? '',
   bslNo: bon.documentRef ?? '',
+  bslDate: bon.unitary?.bslDate ?? null,
   docRef: bon.unitary?.docRef ?? '',
   customsRegime: bon.unitary?.customsRegime ?? '',
   destination: bon.unitary?.destination ?? '',
@@ -104,14 +105,6 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
       :summary="[initialData.no, initialData.products]"
     >
       <div class="space-y-3 min-w-0">
-        <BaseFormField :label="t('dispatching.bon.tourId')">
-          <FormInput
-            :model-value="
-              initialData.kind === 'tour' ? initialData.tourNo : t('dispatching.bon.noTourId')
-            "
-            disabled
-          />
-        </BaseFormField>
         <BaseFormField :label="t('dispatching.bon.depot')">
           <ReferenceLookup
             v-model="draft.depotSiteNo"
@@ -119,6 +112,22 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
             :modal-title="t('dispatching.bon.depot')"
             detail-path="/fleet/sites"
             :disabled="disabled"
+          />
+        </BaseFormField>
+        <BaseFormField :label="t('dispatching.bon.bslDate')">
+          <DateFormInput
+            v-if="initialData.kind === 'unitary'"
+            v-model="draft.bslDate"
+            :disabled="disabled"
+          />
+          <FormInput v-else :model-value="formatDate(initialData.confirmedAt ?? null)" disabled />
+        </BaseFormField>
+        <BaseFormField :label="t('dispatching.bon.tourId')">
+          <FormInput
+            :model-value="
+              initialData.kind === 'tour' ? initialData.tourNo : t('dispatching.bon.noTourId')
+            "
+            disabled
           />
         </BaseFormField>
         <BaseFormField :label="t('dispatching.bon.plate')">
@@ -174,6 +183,15 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
         </BaseFormField>
       </div>
       <div class="space-y-3 min-w-0">
+        <BaseFormField :label="t('dispatching.bon.preparedBy')">
+          <FormInput :model-value="initialData.createdBy ?? ''" disabled />
+        </BaseFormField>
+        <BaseFormField :label="t('dispatching.bon.validatedBy')">
+          <FormInput :model-value="initialData.validatedBy ?? ''" disabled />
+        </BaseFormField>
+        <BaseFormField :label="t('dispatching.bon.createdOn')">
+          <FormInput :model-value="formatDate(initialData.createdAt ?? null)" disabled />
+        </BaseFormField>
         <template v-if="initialData.kind === 'unitary'">
           <BaseFormField :label="t('dispatching.bon.docRef')">
             <FormInput v-model="draft.docRef" :maxlength="40" :disabled="disabled" />
@@ -211,15 +229,6 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
             <FormInput :model-value="initialData.requestNo" disabled />
           </BaseFormField>
         </template>
-        <BaseFormField :label="t('dispatching.bon.createdOn')">
-          <FormInput :model-value="formatDate(initialData.createdAt ?? null)" disabled />
-        </BaseFormField>
-        <BaseFormField :label="t('dispatching.bon.preparedBy')">
-          <FormInput :model-value="initialData.createdBy ?? ''" disabled />
-        </BaseFormField>
-        <BaseFormField :label="t('dispatching.bon.validatedBy')">
-          <FormInput :model-value="initialData.validatedBy ?? ''" disabled />
-        </BaseFormField>
       </div>
     </FormSection>
 

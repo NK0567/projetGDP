@@ -170,6 +170,7 @@ export default {
   'dispatching.bon.driver': 'Nom du chauffeur',
   'dispatching.bon.permit': 'Permis',
   'dispatching.bon.carrier': 'Nom du transporteur',
+  'dispatching.bon.bslDate': 'Date BSL',
   'dispatching.bon.bslNo': 'N° BSL',
   'dispatching.bon.docRef': 'Numéro doc (prov.)',
   'dispatching.bon.customsRegime': 'Régime douanier',

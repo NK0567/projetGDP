@@ -21,6 +21,8 @@ export interface UnitaryBonRow extends MockRow {
   carrierName: string
   /** The depot's own loading slip number (BSL), given at the pickup. */
   bslNo: string
+  /** « Date BSL »; absent on a bon stored before it existed (the day of creation then). */
+  bslDate?: string | null
   /** Number of the provisional document. */
   docRef: string
   customsRegime: string

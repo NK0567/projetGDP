@@ -169,6 +169,7 @@ export default {
   'dispatching.bon.driver': 'Driver name',
   'dispatching.bon.permit': 'Licence',
   'dispatching.bon.carrier': 'Carrier name',
+  'dispatching.bon.bslDate': 'BSL date',
   'dispatching.bon.bslNo': 'BSL no.',
   'dispatching.bon.docRef': 'Doc. number (prov.)',
   'dispatching.bon.customsRegime': 'Customs regime',

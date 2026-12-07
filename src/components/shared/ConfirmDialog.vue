@@ -14,6 +14,8 @@ withDefaults(
     destructive?: boolean
     /** Puts the confirm button before the cancel one, as « Oui » then « Non » in the delivery guide. */
     confirmFirst?: boolean
+    /** Only the confirm button, for a message the person just acknowledges with « OK ». */
+    hideCancel?: boolean
     loading?: boolean
     /** Keeps the confirm button off until the content of the dialog is valid. */
     confirmDisabled?: boolean
@@ -79,6 +81,7 @@ const emit = defineEmits<{
           ]"
         >
           <button
+            v-if="!hideCancel"
             @click="emit('cancel')"
             :disabled="loading"
             class="px-4 py-2 border border-border text-card-foreground rounded hover:bg-accent transition font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"

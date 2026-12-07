@@ -79,6 +79,7 @@ export default {
     'All lines and the whole quantity of each line must leave together. Partial planning stays possible, with a warning.',
   'planning.deliveryRequests.col.lineCount': 'Lines',
   'planning.deliveryRequests.col.products': 'Products',
+  'planning.deliveryRequests.col.deliveryMode': 'Delivery condition',
   'planning.deliveryRequests.col.followUp': 'Follow-up',
   'planning.deliveryRequests.followUp.planned': 'Planned',
   'planning.deliveryRequests.followUp.postponed': 'Postponed',

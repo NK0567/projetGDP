@@ -84,127 +84,176 @@ const searchColumnOptions = computed<{ value: DeliveryRequestSearchColumn; label
   ]
 )
 
-const tableColumns = computed<TableColumn[]>(() => [
-  { sortKey: 'no', label: t('planning.deliveryRequests.col.no'), minW: '110px', cell: 'link' },
-  {
-    sortKey: 'desiredDate',
-    label: t('planning.deliveryRequests.col.desiredDate'),
-    minW: '130px',
-    formatter: formatDate
-  },
-  {
-    sortKey: 'validUntil',
-    label: t('planning.deliveryRequests.col.validUntil'),
-    minW: '130px',
-    defaultHidden: true,
-    formatter: formatDate
-  },
-  {
-    sortKey: 'externalReference',
-    label: circuit.value.externalReferenceLabel,
-    minW: '150px'
-  },
-  {
-    sortKey: 'kind',
-    label: t('planning.deliveryRequests.col.kind'),
-    minW: '150px',
-    formatter: optionLabel('deliveryRequestKind')
-  },
-  {
-    sortKey: 'origin',
-    label: t('planning.deliveryRequests.col.origin'),
-    minW: '170px',
-    defaultHidden: true,
-    formatter: optionLabel('deliveryRequestOrigin')
-  },
-  {
-    sortKey: 'pickupPointName',
-    label: t('planning.deliveryRequests.col.pickupPointName'),
-    minW: '180px',
-    defaultHidden: true
-  },
-  {
-    sortKey: 'content',
-    label: t('planning.deliveryRequests.col.content'),
-    minW: '200px',
-    defaultHidden: true
-  },
-  {
-    sortKey: 'freightPayer',
-    label: t('planning.deliveryRequests.col.freightPayer'),
-    minW: '140px',
-    defaultHidden: true,
-    formatter: optionLabel('freightPayer')
-  },
-  {
-    sortKey: 'quantity',
-    label: t('planning.deliveryRequests.col.quantity'),
-    minW: '110px',
-    align: 'right',
-    // Quantities in different units do not add up: the line count is shown instead.
-    formatter: (value, item) => {
-      const row = item as unknown as DeliveryRequestApi
-      return row.lineCount > 1 && !row.unit
-        ? t('planning.deliveryRequests.lines.count', row.lineCount)
-        : formatDecimal(value, item)
+/* Order of the columns of the fuel list, as in the Figma title bar (meeting of 6 December): N°,
+ * Statut, À traiter, Client, Condition de livraison, Produit, Quantité, Action; the other columns
+ * follow. */
+const FUEL_COLUMN_ORDER = [
+  'no',
+  'status',
+  'desiredDate',
+  'ordererName',
+  'deliveryMode',
+  'productName',
+  'quantity',
+  'followUp'
+]
+const inOrder = (columns: TableColumn[]) =>
+  props.scope === 'fuel'
+    ? [...columns].sort((a, b) => {
+        const rank = (column: TableColumn) => {
+          const index = FUEL_COLUMN_ORDER.indexOf(column.sortKey)
+          return index === -1 ? FUEL_COLUMN_ORDER.length : index
+        }
+        return rank(a) - rank(b)
+      })
+    : columns
+
+const tableColumns = computed<TableColumn[]>(() =>
+  inOrder([
+    { sortKey: 'no', label: t('planning.deliveryRequests.col.no'), minW: '110px', cell: 'link' },
+    {
+      sortKey: 'desiredDate',
+      label: t('planning.deliveryRequests.col.desiredDate'),
+      minW: '130px',
+      formatter: formatDate
+    },
+    {
+      sortKey: 'validUntil',
+      label: t('planning.deliveryRequests.col.validUntil'),
+      minW: '130px',
+      defaultHidden: true,
+      formatter: formatDate
+    },
+    {
+      sortKey: 'externalReference',
+      label: circuit.value.externalReferenceLabel,
+      minW: '150px'
+    },
+    ...(props.scope === 'fuel'
+      ? [
+          {
+            sortKey: 'deliveryMode',
+            label: t('planning.deliveryRequests.col.deliveryMode'),
+            minW: '200px',
+            formatter: (value: unknown) => t(`dispatching.order.mode.${String(value)}`)
+          } as TableColumn
+        ]
+      : []),
+    {
+      sortKey: 'kind',
+      label: t('planning.deliveryRequests.col.kind'),
+      minW: '150px',
+      formatter: optionLabel('deliveryRequestKind')
+    },
+    {
+      sortKey: 'origin',
+      label: t('planning.deliveryRequests.col.origin'),
+      minW: '170px',
+      defaultHidden: true,
+      formatter: optionLabel('deliveryRequestOrigin')
+    },
+    {
+      sortKey: 'pickupPointName',
+      label: t('planning.deliveryRequests.col.pickupPointName'),
+      minW: '180px',
+      defaultHidden: true
+    },
+    {
+      sortKey: 'content',
+      label: t('planning.deliveryRequests.col.content'),
+      minW: '200px',
+      defaultHidden: true
+    },
+    {
+      sortKey: 'freightPayer',
+      label: t('planning.deliveryRequests.col.freightPayer'),
+      minW: '140px',
+      defaultHidden: true,
+      formatter: optionLabel('freightPayer')
+    },
+    {
+      sortKey: 'quantity',
+      label: t('planning.deliveryRequests.col.quantity'),
+      minW: '110px',
+      align: 'right',
+      // Quantities in different units do not add up: the line count is shown instead.
+      formatter: (value, item) => {
+        const row = item as unknown as DeliveryRequestApi
+        return row.lineCount > 1 && !row.unit
+          ? t('planning.deliveryRequests.lines.count', row.lineCount)
+          : formatDecimal(value, item)
+      }
+    },
+    {
+      sortKey: 'weightKg',
+      label: t('planning.deliveryRequests.col.weightKg'),
+      minW: '110px',
+      align: 'right',
+      defaultHidden: true,
+      formatter: formatDecimal
+    },
+    {
+      sortKey: 'status',
+      label: t('planning.deliveryRequests.col.status'),
+      minW: '130px',
+      formatter: optionLabel('deliveryRequestStatus')
+    },
+    {
+      sortKey: 'followUp',
+      label: t('planning.deliveryRequests.col.followUp'),
+      minW: '220px',
+      formatter: (value, item) => {
+        const row = item as DeliveryRequestApi
+        if (!value) return ''
+        const state = t(`planning.deliveryRequests.followUp.${String(value)}`)
+        return value === 'planned'
+          ? `${state} · ${row.transportOrderNo} · ${formatDate(row.plannedOn, row)}${row.vehiclePlate ? ` · ${row.vehiclePlate}` : ''}`
+          : state
+      }
+    },
+    {
+      sortKey: 'ordererName',
+      label: t('planning.deliveryRequests.col.ordererName'),
+      minW: '200px'
+    },
+    {
+      sortKey: 'deliveryPointName',
+      label: t('planning.deliveryRequests.col.deliveryPointName'),
+      minW: '220px'
+    },
+    {
+      sortKey: 'recipientName',
+      label: t('planning.deliveryRequests.col.recipientName'),
+      minW: '200px',
+      defaultHidden: true
+    },
+    {
+      sortKey: 'productName',
+      label: t('planning.deliveryRequests.col.productName'),
+      minW: '200px'
+    },
+    {
+      sortKey: 'lineCount',
+      label: t('planning.deliveryRequests.col.lineCount'),
+      minW: '80px',
+      align: 'right'
+    },
+    { sortKey: 'unit', label: t('planning.deliveryRequests.col.unit'), minW: '90px' },
+    {
+      sortKey: 'modifiedAt',
+      label: t('common.audit.modifiedAt'),
+      minW: '150px',
+      defaultHidden: true,
+      formatter: formatDateTime
+    },
+    {
+      sortKey: 'modifiedBy',
+      label: t('common.audit.modifiedBy'),
+      minW: '110px',
+      defaultHidden: true
     }
-  },
-  {
-    sortKey: 'weightKg',
-    label: t('planning.deliveryRequests.col.weightKg'),
-    minW: '110px',
-    align: 'right',
-    defaultHidden: true,
-    formatter: formatDecimal
-  },
-  {
-    sortKey: 'status',
-    label: t('planning.deliveryRequests.col.status'),
-    minW: '130px',
-    formatter: optionLabel('deliveryRequestStatus')
-  },
-  {
-    sortKey: 'followUp',
-    label: t('planning.deliveryRequests.col.followUp'),
-    minW: '220px',
-    formatter: (value, item) => {
-      const row = item as DeliveryRequestApi
-      if (!value) return ''
-      const state = t(`planning.deliveryRequests.followUp.${String(value)}`)
-      return value === 'planned'
-        ? `${state} · ${row.transportOrderNo} · ${formatDate(row.plannedOn, row)}${row.vehiclePlate ? ` · ${row.vehiclePlate}` : ''}`
-        : state
-    }
-  },
-  { sortKey: 'ordererName', label: t('planning.deliveryRequests.col.ordererName'), minW: '200px' },
-  {
-    sortKey: 'deliveryPointName',
-    label: t('planning.deliveryRequests.col.deliveryPointName'),
-    minW: '220px'
-  },
-  {
-    sortKey: 'recipientName',
-    label: t('planning.deliveryRequests.col.recipientName'),
-    minW: '200px',
-    defaultHidden: true
-  },
-  { sortKey: 'productName', label: t('planning.deliveryRequests.col.productName'), minW: '200px' },
-  {
-    sortKey: 'lineCount',
-    label: t('planning.deliveryRequests.col.lineCount'),
-    minW: '80px',
-    align: 'right'
-  },
-  { sortKey: 'unit', label: t('planning.deliveryRequests.col.unit'), minW: '90px' },
-  {
-    sortKey: 'modifiedAt',
-    label: t('common.audit.modifiedAt'),
-    minW: '150px',
-    defaultHidden: true,
-    formatter: formatDateTime
-  },
-  { sortKey: 'modifiedBy', label: t('common.audit.modifiedBy'), minW: '110px', defaultHidden: true }
-])
+  ])
+)
 
 const filterDefs: FilterFieldDef[] = [
   {
@@ -308,7 +357,7 @@ const {
   onUpdateUserFilters,
   onReorderColumns
 } = useListPage<DeliveryRequestApi, DeliveryRequestSearchColumn>({
-  tableId: 'planning-delivery-requests',
+  tableId: props.scope === 'fuel' ? 'dispatching-fuel-orders' : 'planning-delivery-requests',
   feature: 'DELIVERYREQUEST',
   store,
   columns: tableColumns,

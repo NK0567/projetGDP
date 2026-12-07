@@ -80,6 +80,7 @@ export default {
     'Toutes les lignes et toute la quantité de chaque ligne doivent partir ensemble. Une planification partielle reste possible, avec un avertissement.',
   'planning.deliveryRequests.col.lineCount': 'Lignes',
   'planning.deliveryRequests.col.products': 'Produits',
+  'planning.deliveryRequests.col.deliveryMode': 'Condition de livraison',
   'planning.deliveryRequests.col.followUp': 'Suivi',
   'planning.deliveryRequests.followUp.planned': 'Planifiée',
   'planning.deliveryRequests.followUp.postponed': 'Reportée',

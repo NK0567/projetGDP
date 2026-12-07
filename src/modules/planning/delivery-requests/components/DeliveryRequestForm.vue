@@ -479,7 +479,9 @@ defineExpose(expose)
                     :max="Number(line.quantity) || undefined"
                     :disabled="disabled"
                     data-testid="line-pickup-quantity"
-                    @update:model-value="line.pickupQuantity = $event === '' ? null : Number($event)"
+                    @update:model-value="
+                      line.pickupQuantity = $event === '' ? null : Number($event)
+                    "
                   />
                 </td>
                 <td v-if="!disabled" class="px-1 py-1.5 text-center">

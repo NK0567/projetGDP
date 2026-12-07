@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Eraser, Plus, Printer, Save, Sparkles, Truck, X } from '@lucide/vue'
+import { Eraser, Plus, Replace, Printer, Save, Sparkles, Truck, X } from '@lucide/vue'
 import { apiErrorMessage } from '@/core/api/apiError'
 import { formatNumber } from '@/utils/format'
 import truckUrl from '@/assets/truck-box.webp'
@@ -470,21 +470,43 @@ const ribbon =
                         @dragleave="over = null"
                         @drop="onDrop($event, vehicle, compartment)"
                       >
-                        <span class="flex items-center justify-between gap-1">
-                          <span class="font-medium">C{{ compartment.no }}</span>
-                          <span
-                            v-if="heldLine(vehicle, compartment)"
-                            class="truncate text-muted-foreground"
-                          >
+                        <!-- As in the reference design: the product on top, the order (link) and the
+                             customer below, the little icon to change or empty the compartment. -->
+                        <span
+                          v-if="heldLine(vehicle, compartment)"
+                          class="flex items-start justify-between gap-1"
+                        >
+                          <span class="truncate font-medium">
                             {{ heldLine(vehicle, compartment)?.productName }}
                           </span>
+                          <button
+                            v-if="editable && !frozen"
+                            type="button"
+                            class="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-primary"
+                            :disabled="busy"
+                            :title="t('dispatching.tour.change')"
+                            :aria-label="t('dispatching.tour.change')"
+                            :data-testid="`plan-change-${vehicle.vehicleNo}-${compartment.no}`"
+                            @click="
+                              picking =
+                                picking === slotKey(vehicle, compartment)
+                                  ? null
+                                  : slotKey(vehicle, compartment)
+                            "
+                          >
+                            <Replace class="w-3.5 h-3.5" />
+                          </button>
                         </span>
+                        <span v-else class="font-medium">C{{ compartment.no }}</span>
                         <span
                           v-if="heldLine(vehicle, compartment)"
                           class="truncate text-[10px] text-muted-foreground"
+                          :title="`C${compartment.no}`"
                         >
-                          {{ heldLine(vehicle, compartment)?.requestNo }} ·
-                          {{ heldLine(vehicle, compartment)?.recipientName }}
+                          <span class="text-primary">{{
+                            heldLine(vehicle, compartment)?.requestNo
+                          }}</span>
+                          · {{ heldLine(vehicle, compartment)?.recipientName }}
                         </span>
                         <button
                           v-if="
@@ -506,21 +528,7 @@ const ribbon =
                           <Plus class="w-3 h-3" />
                         </button>
                         <span class="flex items-end justify-between gap-1 tabular-nums">
-                          <button
-                            v-if="heldLine(vehicle, compartment) && editable && !frozen"
-                            type="button"
-                            class="text-[10px] text-primary hover:underline"
-                            :disabled="busy"
-                            @click="
-                              picking =
-                                picking === slotKey(vehicle, compartment)
-                                  ? null
-                                  : slotKey(vehicle, compartment)
-                            "
-                          >
-                            {{ t('dispatching.tour.change') }}
-                          </button>
-                          <span v-else />
+                          <span />
                           <span
                             :class="
                               compartment.volumeL !== null &&
@@ -541,7 +549,7 @@ const ribbon =
                           </span>
                         </span>
                         <span
-                          class="absolute inset-x-1 bottom-0.5 h-0.5 rounded bg-border overflow-hidden"
+                          class="absolute inset-x-1 bottom-0.5 h-1 rounded bg-border overflow-hidden"
                         >
                           <span
                             class="block h-full"

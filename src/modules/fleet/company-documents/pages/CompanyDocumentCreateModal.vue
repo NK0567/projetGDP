@@ -19,7 +19,7 @@ const title = computed(() =>
     : t('fleet.companyDocuments.new')
 )
 
-const { isSaving, saveError, validationErrors, createItem } = useEntityCreate({
+const { isSaving, saveError, validationErrors, createItem, createDisabled } = useEntityCreate({
   form: formRef,
   create: companyDocumentService.create,
   createErrorFallback: t('fleet.companyDocuments.createError'),
@@ -36,6 +36,7 @@ const { isSaving, saveError, validationErrors, createItem } = useEntityCreate({
     :banner-label="title"
     :create-label="t('fleet.companyDocuments.action.submit')"
     :is-saving="isSaving"
+    :create-disabled="createDisabled"
     :save-error="saveError"
     @close="emit('close')"
     @create="createItem"

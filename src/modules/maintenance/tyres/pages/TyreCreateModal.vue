@@ -11,7 +11,7 @@ const emit = defineEmits<{ close: []; created: [tyre: TyreApi] }>()
 const { t } = useI18n()
 const formRef = ref<InstanceType<typeof TyreForm> | null>(null)
 
-const { isSaving, saveError, validationErrors, createItem } = useEntityCreate({
+const { isSaving, saveError, validationErrors, createItem, createDisabled } = useEntityCreate({
   form: formRef,
   create: tyreService.create,
   createErrorFallback: t('maintenance.tyres.createError'),
@@ -28,6 +28,7 @@ const { isSaving, saveError, validationErrors, createItem } = useEntityCreate({
     :banner-label="t('maintenance.tyres.new')"
     :create-label="t('common.save')"
     :is-saving="isSaving"
+    :create-disabled="createDisabled"
     :save-error="saveError"
     @close="emit('close')"
     @create="createItem"

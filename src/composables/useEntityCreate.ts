@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { apiErrorMessage } from '@/core/api/apiError'
 import type { EntityFormExpose } from '@/composables/useEntityForm'
@@ -14,6 +14,12 @@ export function useEntityCreate<T>(options: {
   const isSaving = ref(false)
   const saveError = ref<string | null>(null)
   const validationErrors = ref<string[]>([])
+
+  /* « Enregistrer » stays grey while a required field is still empty. */
+  const createDisabled = computed(() => {
+    const form = options.form.value
+    return !form || !form.validateForCreation().valid
+  })
 
   async function createItem() {
     const form = options.form.value
@@ -38,5 +44,5 @@ export function useEntityCreate<T>(options: {
     }
   }
 
-  return { isSaving, saveError, validationErrors, createItem }
+  return { isSaving, saveError, validationErrors, createItem, createDisabled }
 }

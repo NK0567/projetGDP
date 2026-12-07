@@ -170,6 +170,11 @@ function add(vehicle: TourVehicleApi, compartment: TourCompartmentApi) {
   } else picking.value = picking.value === key ? null : key
 }
 const picking = ref<string | null>(null)
+/* Guide (Planification d'une tournée, d): double-click the cell of a compartment to change its product. */
+function openChoices(vehicle: TourVehicleApi, compartment: TourCompartmentApi) {
+  if (!props.editable || frozen.value || busy.value || blocked(vehicle, compartment)) return
+  picking.value = slotKey(vehicle, compartment)
+}
 
 /* Drag and drop (meeting of 6 December): an order of the left list is dragged onto a compartment
  * of a truck. It follows the same rules as the click: a greyed compartment refuses the drop, and an
@@ -467,6 +472,7 @@ const ribbon =
                           over === slotKey(vehicle, compartment) ? 'ring-2 ring-primary' : ''
                         ]"
                         :data-testid="`plan-slot-${vehicle.vehicleNo}-${compartment.no}`"
+                        @dblclick="openChoices(vehicle, compartment)"
                         @dragover="onDragOver($event, vehicle, compartment)"
                         @dragleave="over = null"
                         @drop="onDrop($event, vehicle, compartment)"

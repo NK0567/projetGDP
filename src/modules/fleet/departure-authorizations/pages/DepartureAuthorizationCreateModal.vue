@@ -14,7 +14,7 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const formRef = ref<InstanceType<typeof DepartureAuthorizationForm> | null>(null)
 
-const { isSaving, saveError, validationErrors, createItem } = useEntityCreate({
+const { isSaving, saveError, validationErrors, createItem, createDisabled } = useEntityCreate({
   form: formRef,
   create: departureAuthorizationService.create,
   createErrorFallback: t('fleet.departureAuthorizations.createError'),
@@ -31,6 +31,7 @@ const { isSaving, saveError, validationErrors, createItem } = useEntityCreate({
     :banner-label="t('fleet.departureAuthorizations.new')"
     :create-label="t('common.save')"
     :is-saving="isSaving"
+    :create-disabled="createDisabled"
     :save-error="saveError"
     @close="emit('close')"
     @create="createItem"

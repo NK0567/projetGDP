@@ -11,7 +11,7 @@ const emit = defineEmits<{ close: []; created: [inspection: InspectionApi] }>()
 const { t } = useI18n()
 const formRef = ref<InstanceType<typeof InspectionForm> | null>(null)
 
-const { isSaving, saveError, validationErrors, createItem } = useEntityCreate({
+const { isSaving, saveError, validationErrors, createItem, createDisabled } = useEntityCreate({
   form: formRef,
   create: inspectionService.create,
   createErrorFallback: t('fleet.inspections.createError'),
@@ -28,6 +28,7 @@ const { isSaving, saveError, validationErrors, createItem } = useEntityCreate({
     :banner-label="t('fleet.inspections.new')"
     :create-label="t('common.save')"
     :is-saving="isSaving"
+    :create-disabled="createDisabled"
     :save-error="saveError"
     @close="emit('close')"
     @create="createItem"

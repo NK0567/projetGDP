@@ -11,7 +11,7 @@ const emit = defineEmits<{ close: []; created: [transportTariff: TransportTariff
 const { t } = useI18n()
 const formRef = ref<InstanceType<typeof TransportTariffForm> | null>(null)
 
-const { isSaving, saveError, validationErrors, createItem } = useEntityCreate({
+const { isSaving, saveError, validationErrors, createItem, createDisabled } = useEntityCreate({
   form: formRef,
   create: transportTariffService.create,
   createErrorFallback: t('planning.transportTariffs.createError'),
@@ -28,6 +28,7 @@ const { isSaving, saveError, validationErrors, createItem } = useEntityCreate({
     :banner-label="t('planning.transportTariffs.new')"
     :create-label="t('common.save')"
     :is-saving="isSaving"
+    :create-disabled="createDisabled"
     :save-error="saveError"
     @close="emit('close')"
     @create="createItem"

@@ -11,7 +11,7 @@ const emit = defineEmits<{ close: []; created: [category: EmployeeCategoryApi] }
 const { t } = useI18n()
 const formRef = ref<InstanceType<typeof EmployeeCategoryForm> | null>(null)
 
-const { isSaving, saveError, validationErrors, createItem } = useEntityCreate({
+const { isSaving, saveError, validationErrors, createItem, createDisabled } = useEntityCreate({
   form: formRef,
   create: employeeCategoryService.create,
   createErrorFallback: t('hr.employeeCategories.createError'),
@@ -28,6 +28,7 @@ const { isSaving, saveError, validationErrors, createItem } = useEntityCreate({
     :banner-label="t('hr.employeeCategories.new')"
     :create-label="t('common.save')"
     :is-saving="isSaving"
+    :create-disabled="createDisabled"
     :save-error="saveError"
     @close="emit('close')"
     @create="createItem"

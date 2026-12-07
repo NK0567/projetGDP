@@ -93,8 +93,15 @@ describe('scénario de test du dispatcheur', () => {
         volume15L: Math.round(e.expectedQuantity * 0.98)
       }))
     )
+    const follow = async () =>
+      data<{ items: { no: string; followUp: string | null }[] }>(
+        await run('get', '/planning/delivery-requests', undefined, { limit: 100 })
+      ).items.filter((item) => ['DL-2026-0020', 'DL-2026-0021'].includes(item.no))
+    expect((await follow()).map((item) => item.followUp)).toEqual(['planned', 'planned'])
     const done = await run('post', `${base}/confirm`, { documentRef: 'BSL-TEST-01', entries })
     expect(done.status).toBe(200)
+    // The bon confirmed by the depot closes the delivery: the follow-up reads « Livré ».
+    expect((await follow()).map((item) => item.followUp)).toEqual(['delivered', 'delivered'])
   })
 
   it('TOU-0002 : mélange refusé dans un compartiment, puis plan valide', async () => {

@@ -56,6 +56,7 @@ import { ok } from '../../http/responses'
 import type { MockRouter } from '../../http/router'
 import { sessionUser, type MockRequest } from '../../http/types'
 import { requestPlace, visibleTo } from './perimeter'
+import { pickupNoteOf } from './pickup'
 import { PLANNING_MESSAGES } from './messages'
 import { readReason } from './planningReasons'
 import { planningSettings } from './settings'
@@ -110,6 +111,16 @@ export function deliveryRequestsApi(
   const vehicles = new Map(db.vehicles.all().map((vehicle) => [vehicle.no, vehicle.plate]))
   const equipment = new Map(db.equipmentTypes.all().map((type) => [type.no, type.name]))
   const unitaryBons = db.unitaryBons.all()
+  // The bon of a fuel tour, once confirmed by the depot, closes the delivery (guide, « Confirmer
+  // une livraison »: the delivery is archived at the status confirmed).
+  const tourOrderNos = new Set(
+    db.tours.all().flatMap((tour) => tour.vehicles.map((vehicle) => vehicle.orderNo ?? ''))
+  )
+  const confirmedTourBons = (orderNo: string) => {
+    if (!tourOrderNos.has(orderNo)) return false
+    const order = db.transportOrders.find(orderNo)
+    return !!order && pickupNoteOf(db, order)?.status === 'confirmed'
+  }
   return db.deliveryRequests
     .all()
     .filter((row) => !userCode || visibleTo(db, userCode, requestPlace(db, row.deliveryPointNo)))
@@ -159,10 +170,15 @@ export function deliveryRequestsApi(
         unit: new Set(lines.map((line) => line.unit)).size > 1 ? '' : (product?.unit ?? ''),
         /* An order released from its bon (cancelled or deviated) has no transport order any more. */
         ...(row.transportOrderNo || bon
-          ? followUpOf(row.no, orders, (no) => {
-              const trip = no ? db.trips.find(no) : undefined
-              return trip ? (vehicles.get(trip.vehicleNo) ?? '') : ''
-            })
+          ? followUpOf(
+              row.no,
+              orders,
+              (no) => {
+                const trip = no ? db.trips.find(no) : undefined
+                return trip ? (vehicles.get(trip.vehicleNo) ?? '') : ''
+              },
+              confirmedTourBons
+            )
           : {
               followUp: null as DeliveryFollowUp | null,
               plannedOn: null as string | null,
@@ -199,7 +215,8 @@ function followUpOf(
     lines: readonly TransportOrderLineRow[]
     closedAt?: string | null
   }[],
-  plateOf: (tripNo: string | null) => string
+  plateOf: (tripNo: string | null) => string,
+  confirmedBon: (orderNo: string) => boolean = () => false
 ) {
   // A line replanned into another order is followed there: the live line wins over the old one.
   const holding = orders.filter(
@@ -232,7 +249,9 @@ function followUpOf(
             ? 'delivered'
             : line.postponedAt
               ? 'postponed'
-              : 'planned'
+              : confirmedBon(order.no)
+                ? 'delivered'
+                : 'planned'
   return {
     followUp,
     plannedOn: order.plannedDeparture,

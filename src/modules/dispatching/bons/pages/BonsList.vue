@@ -33,13 +33,6 @@ const searchColumnOptions = computed<{ value: BonSearchColumn; label: string }[]
 const tableColumns = computed<TableColumn[]>(() => [
   { sortKey: 'no', label: t('dispatching.bon.col.no'), minW: '120px', cell: 'link' },
   {
-    sortKey: 'kind',
-    label: t('dispatching.bon.col.kind'),
-    minW: '150px',
-    formatter: optionLabel('bonKind')
-  },
-  { sortKey: 'tourNo', label: t('dispatching.bon.col.tourNo'), minW: '120px' },
-  {
     sortKey: 'status',
     label: t('dispatching.bon.col.status'),
     minW: '130px',
@@ -47,6 +40,13 @@ const tableColumns = computed<TableColumn[]>(() => [
     badgeClass: statusPillClass,
     formatter: optionLabel('bonStatus')
   },
+  {
+    sortKey: 'kind',
+    label: t('dispatching.bon.col.kind'),
+    minW: '150px',
+    formatter: optionLabel('bonKind')
+  },
+  { sortKey: 'tourNo', label: t('dispatching.bon.col.tourNo'), minW: '120px' },
   { sortKey: 'plate', label: t('dispatching.bon.col.plate'), minW: '130px' },
   { sortKey: 'trailerPlate', label: t('dispatching.bon.col.trailerPlate'), minW: '130px' },
   { sortKey: 'driverName', label: t('dispatching.bon.col.driverName'), minW: '180px' },
@@ -139,7 +139,7 @@ const {
   onUpdateUserFilters,
   onReorderColumns
 } = useListPage<BonApi, BonSearchColumn>({
-  tableId: 'dispatching-bons',
+  tableId: 'dispatching-bons-v2',
   feature: 'DISPATCHBON',
   store,
   columns: tableColumns,

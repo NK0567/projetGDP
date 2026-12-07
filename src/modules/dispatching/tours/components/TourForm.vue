@@ -321,20 +321,33 @@ defineExpose({ ...expose, isComplete })
         </BaseFormField>
         <!-- Filled by the application, never typed: shown greyed. -->
         <BaseFormField :label="t('dispatching.tour.userId')">
-          <FormInput :model-value="initialData.createdBy ?? currentUserCode" disabled />
+          <FormInput
+            :model-value="initialData.createdBy ?? currentUserCode"
+            class="bg-muted opacity-60"
+            disabled
+          />
         </BaseFormField>
         <BaseFormField :label="t('dispatching.tour.createdOn')">
           <FormInput
             :model-value="formatDate(initialData.createdAt ?? new Date().toISOString())"
+            class="bg-muted opacity-60"
             disabled
           />
         </BaseFormField>
         <template v-if="totals">
           <BaseFormField :label="t('dispatching.tour.toDeliverL')">
-            <FormInput :model-value="`${formatNumber(totals.quantityL)} L`" disabled />
+            <FormInput
+              :model-value="`${formatNumber(totals.quantityL)} L`"
+              class="bg-muted opacity-60"
+              disabled
+            />
           </BaseFormField>
           <BaseFormField :label="t('dispatching.tour.capacity')">
-            <FormInput :model-value="`${formatNumber(totals.capacityL)} L`" disabled />
+            <FormInput
+              :model-value="`${formatNumber(totals.capacityL)} L`"
+              class="bg-muted opacity-60"
+              disabled
+            />
           </BaseFormField>
         </template>
       </div>

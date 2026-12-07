@@ -93,7 +93,7 @@ export default {
   'dispatching.tour.view.entry': 'En saisie',
   'dispatching.tour.view.dispatched': 'Dispatchées',
   'dispatching.tour.view.validated': 'Tournées validées',
-  'dispatching.tour.view.confirmed': 'Confirmées',
+  'dispatching.tour.view.confirmed': 'Tournées confirmées',
   'dispatching.tour.counter.entry': 'En saisie',
   'dispatching.tour.counter.dispatched': 'Dispatchées',
   'dispatching.tour.counter.validated': 'Validées',

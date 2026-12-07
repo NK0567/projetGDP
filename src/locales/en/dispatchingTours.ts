@@ -92,7 +92,7 @@ export default {
   'dispatching.tour.view.entry': 'Entry',
   'dispatching.tour.view.dispatched': 'Dispatched',
   'dispatching.tour.view.validated': 'Validated tours',
-  'dispatching.tour.view.confirmed': 'Confirmed',
+  'dispatching.tour.view.confirmed': 'Confirmed tours',
   'dispatching.tour.counter.entry': 'Entry',
   'dispatching.tour.counter.dispatched': 'Dispatched',
   'dispatching.tour.counter.validated': 'Validated',

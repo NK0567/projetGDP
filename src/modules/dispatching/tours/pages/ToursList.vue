@@ -67,8 +67,8 @@ const tableColumns = computed<TableColumn[]>(() => [
     minW: '120px',
     formatter: formatDate
   },
-  { sortKey: 'region', label: t('dispatching.tour.col.region'), minW: '150px' },
   { sortKey: 'createdBy', label: t('dispatching.tour.col.createdBy'), minW: '120px' },
+  { sortKey: 'region', label: t('dispatching.tour.col.region'), minW: '150px' },
   {
     sortKey: 'requestCount',
     label: t('dispatching.tour.col.requestCount'),
@@ -198,7 +198,7 @@ const {
   onUpdateUserFilters,
   onReorderColumns
 } = useListPage<TourApi, TourSearchColumn>({
-  tableId: 'dispatching-tours-v2',
+  tableId: 'dispatching-tours-v3',
   feature: 'DISPATCHTOUR',
   store,
   columns: tableColumns,

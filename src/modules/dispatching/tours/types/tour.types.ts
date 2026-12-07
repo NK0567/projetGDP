@@ -31,7 +31,7 @@ export interface PlanEntry {
   quantity: number
 }
 
-export type TourIssue =
+export type TourIssue = (
   | { code: 'overCapacity'; quantityL: number; capacityL: number }
   | { code: 'incompatible'; plate: string; productA: string; productB: string }
   | {
@@ -44,6 +44,7 @@ export type TourIssue =
     }
   | { code: 'equipmentMissing'; plate: string; point: string; equipment: 'pump' | 'vehicleType' }
   | { code: 'unplaced'; requestNo: string; product: string; quantity: number; unit: string }
+) & { detail?: string }
 
 export interface TourCompartmentApi {
   no: number

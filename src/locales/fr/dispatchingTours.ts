@@ -237,6 +237,8 @@ export default {
   'dispatching.tour.exportRequests': 'Exporter',
   'dispatching.tour.requestsInfo': 'Informations',
   'dispatching.tour.infoCount': '{count} commande(s)',
+  'dispatching.tour.infoVehicles': '{count} camion(s)',
+  'dispatching.tour.infoCapacity': 'Capacité totale : {volume} L',
   'dispatching.tour.infoTotal': 'Quantité totale : {volume} L',
   'dispatching.tour.pending': 'À charger',
   'dispatching.tour.allLoaded': 'Tout est réparti.',

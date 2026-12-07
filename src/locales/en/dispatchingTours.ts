@@ -235,6 +235,8 @@ export default {
   'dispatching.tour.exportRequests': 'Export',
   'dispatching.tour.requestsInfo': 'Information',
   'dispatching.tour.infoCount': '{count} order(s)',
+  'dispatching.tour.infoVehicles': '{count} truck(s)',
+  'dispatching.tour.infoCapacity': 'Total capacity: {volume} L',
   'dispatching.tour.infoTotal': 'Total quantity: {volume} L',
   'dispatching.tour.pending': 'To load',
   'dispatching.tour.allLoaded': 'Everything is spread.',

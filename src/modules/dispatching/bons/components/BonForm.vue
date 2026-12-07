@@ -1,8 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import PaginationBar from '@/components/shared/PaginationBar.vue'
-import type { SubListColumn } from '@/components/shared/RecordSubList.vue'
+import RecordSubList, { type SubListColumn } from '@/components/shared/RecordSubList.vue'
 import { useEntityForm } from '@/composables/useEntityForm'
 import { formatDate, formatDateTime, formatNumber } from '@/utils/format'
 import { bonApi } from '../api/bonApi'
@@ -51,17 +50,17 @@ defineExpose(expose)
 /* « Lignes »: the single line of the bon, in the sub-list used everywhere in the cards; the
  * volumes and measures to fill are inputs in their cells. */
 const lineColumns = computed<SubListColumn[]>(() => [
-  { sortKey: 'article', label: t('dispatching.bon.line.article'), minW: '100px' },
-  { sortKey: 'product', label: t('dispatching.bon.line.product'), minW: '130px' },
+  { sortKey: 'article', label: t('dispatching.bon.line.article') },
+  { sortKey: 'product', label: t('dispatching.bon.line.product') },
   { sortKey: 'toPickUp', label: t('dispatching.bon.line.toPickUp'), align: 'right' },
-  { sortKey: 'pickedUp', label: t('dispatching.bon.line.pickedUp'), minW: '130px' },
-  { sortKey: 'volume15', label: t('dispatching.bon.line.volume15'), minW: '130px' },
+  { sortKey: 'pickedUp', label: t('dispatching.bon.line.pickedUp') },
+  { sortKey: 'volume15', label: t('dispatching.bon.line.volume15') },
   { sortKey: 'toDeliver', label: t('dispatching.bon.line.toDeliver'), align: 'right' },
   { sortKey: 'toInvoice', label: t('dispatching.bon.line.toInvoice'), align: 'right' },
   { sortKey: 'shipped', label: t('dispatching.bon.line.shipped'), align: 'right' },
   { sortKey: 'unit', label: t('dispatching.bon.line.unit') },
-  { sortKey: 'temperature', label: t('dispatching.bon.line.temperature'), minW: '110px' },
-  { sortKey: 'density', label: t('dispatching.bon.line.density'), minW: '110px' }
+  { sortKey: 'temperature', label: t('dispatching.bon.line.temperature') },
+  { sortKey: 'density', label: t('dispatching.bon.line.density') }
 ])
 const lineRows = computed(() => [
   {
@@ -258,81 +257,63 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
       :title="t('dispatching.bon.form.lines')"
       :summary="[`${formatNumber(Number(draft.pickedUp) || 0)} L`]"
     >
-      <div class="xl:col-span-2 min-w-0 space-y-2" data-testid="bon-lines">
-        <div class="overflow-x-auto rounded border border-border">
-          <table class="w-full text-sm">
-            <thead class="bg-muted/60 text-left text-xs font-semibold text-muted-foreground">
-              <tr>
-                <th
-                  v-for="column in lineColumns"
-                  :key="column.sortKey"
-                  class="px-3 py-2"
-                  :class="column.align === 'right' ? 'text-right' : ''"
-                >
-                  {{ column.label }}
-                </th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-border">
-              <tr v-for="row in lineRows" :key="row.article">
-                <td class="px-3 py-2">{{ row.article }}</td>
-                <td class="px-3 py-2">{{ row.product }}</td>
-                <td class="px-3 py-2 text-right tabular-nums">{{ row.toPickUp }}</td>
-                <td class="px-3 py-2">
-                  <FormInput
-                    :model-value="draft.pickedUp"
-                    type="number"
-                    :min="0"
-                    :disabled="disabled"
-                    data-testid="bon-picked-up"
-                    @update:model-value="draft.pickedUp = Number($event) || 0"
-                  />
-                </td>
-                <td class="px-3 py-2">
-                  <FormInput
-                    :model-value="draft.volume15"
-                    type="number"
-                    :min="0"
-                    :disabled="disabled"
-                    data-testid="bon-volume15"
-                    @update:model-value="draft.volume15 = Number($event) || 0"
-                  />
-                </td>
-                <td class="px-3 py-2 text-right tabular-nums">{{ row.toDeliver }}</td>
-                <td class="px-3 py-2 text-right tabular-nums">{{ row.toInvoice }}</td>
-                <td class="px-3 py-2 text-right tabular-nums">{{ row.shipped }}</td>
-                <td class="px-3 py-2">{{ row.unit }}</td>
-                <td class="px-3 py-2">
-                  <FormInput
-                    :model-value="draft.temperature"
-                    type="number"
-                    :step="0.1"
-                    :disabled="disabled"
-                    data-testid="bon-temperature"
-                    @update:model-value="draft.temperature = number($event)"
-                  />
-                </td>
-                <td class="px-3 py-2">
-                  <FormInput
-                    :model-value="draft.density"
-                    type="number"
-                    :step="0.001"
-                    :disabled="disabled"
-                    data-testid="bon-density"
-                    @update:model-value="draft.density = number($event)"
-                  />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <PaginationBar
-          :page="1"
-          :total-pages="1"
-          :total="lineRows.length"
-          :limit="5"
-          :page-size-options="[5, 10, 20]"
-        />
+      <div class="xl:col-span-2 min-w-0">
+        <RecordSubList
+          :rows="lineRows"
+          :columns="lineColumns"
+          row-key="article"
+          :empty-text="t('dispatching.bon.line.none')"
+          data-testid="bon-lines"
+        >
+          <template #cell-pickedUp>
+            <FormInput
+              v-if="!disabled"
+              :model-value="draft.pickedUp"
+              type="number"
+              :min="0"
+              data-testid="bon-picked-up"
+              @update:model-value="draft.pickedUp = Number($event) || 0"
+            />
+            <span v-else data-testid="bon-picked-up">{{
+              formatNumber(Number(draft.pickedUp) || 0)
+            }}</span>
+          </template>
+          <template #cell-volume15>
+            <FormInput
+              v-if="!disabled"
+              :model-value="draft.volume15"
+              type="number"
+              :min="0"
+              data-testid="bon-volume15"
+              @update:model-value="draft.volume15 = Number($event) || 0"
+            />
+            <span v-else data-testid="bon-volume15">{{
+              formatNumber(Number(draft.volume15) || 0)
+            }}</span>
+          </template>
+          <template #cell-temperature>
+            <FormInput
+              v-if="!disabled"
+              :model-value="draft.temperature"
+              type="number"
+              :step="0.1"
+              data-testid="bon-temperature"
+              @update:model-value="draft.temperature = number($event)"
+            />
+            <span v-else data-testid="bon-temperature">{{ draft.temperature ?? '' }}</span>
+          </template>
+          <template #cell-density>
+            <FormInput
+              v-if="!disabled"
+              :model-value="draft.density"
+              type="number"
+              :step="0.001"
+              data-testid="bon-density"
+              @update:model-value="draft.density = number($event)"
+            />
+            <span v-else data-testid="bon-density">{{ draft.density ?? '' }}</span>
+          </template>
+        </RecordSubList>
       </div>
     </FormSection>
 

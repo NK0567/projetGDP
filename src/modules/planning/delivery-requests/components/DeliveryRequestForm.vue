@@ -462,6 +462,17 @@ defineExpose(expose)
         />
       </div>
       <div v-else class="xl:col-span-2 min-w-0" data-field="lines">
+        <div v-if="!disabled" class="mb-2 flex justify-end">
+          <button
+            type="button"
+            class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-card-foreground hover:bg-accent border border-border rounded transition"
+            data-testid="line-add"
+            @click="addLine"
+          >
+            <Plus class="w-4 h-4 text-primary" />
+            {{ t('planning.deliveryRequests.lines.add') }}
+          </button>
+        </div>
         <div
           class="border rounded overflow-x-auto"
           :class="hasValidationError('lines') ? 'border-destructive' : 'border-border'"
@@ -567,15 +578,6 @@ defineExpose(expose)
             </tbody>
           </table>
         </div>
-        <button
-          v-if="!disabled"
-          type="button"
-          class="mt-2 cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-card-foreground hover:bg-accent border border-border rounded transition"
-          @click="addLine"
-        >
-          <Plus class="w-4 h-4 text-primary" />
-          {{ t('planning.deliveryRequests.lines.add') }}
-        </button>
       </div>
     </FormSection>
 
@@ -628,12 +630,14 @@ defineExpose(expose)
         <BaseFormField :label="t('planning.customers.form.confirmationRequired')">
           <ToggleSwitch v-model="draft.confirmationRequired" :disabled="disabled" />
         </BaseFormField>
-        <BaseFormField :label="t('planning.deliveryRequests.preferences.fullDeliveryRequired')">
-          <ToggleSwitch v-model="draft.fullDeliveryRequired" :disabled="disabled" />
-          <p class="text-xs text-muted-foreground mt-1">
+        <div class="@container min-w-0">
+          <BaseFormField :label="t('planning.deliveryRequests.preferences.fullDeliveryRequired')">
+            <ToggleSwitch v-model="draft.fullDeliveryRequired" :disabled="disabled" />
+          </BaseFormField>
+          <p class="mt-1 text-xs text-muted-foreground @lg:pl-56">
             {{ t('planning.deliveryRequests.preferences.fullDeliveryHint') }}
           </p>
-        </BaseFormField>
+        </div>
       </div>
     </FormSection>
 

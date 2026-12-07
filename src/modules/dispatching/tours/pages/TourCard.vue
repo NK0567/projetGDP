@@ -160,6 +160,7 @@ const printing = ref<'be' | 'bl' | null>(null)
 
 <template>
   <CardModalShell
+    v-if="!planning"
     :page-title="pageTitle"
     :page-number="item?.no"
     :banner-label="t('dispatching.tour.card')"
@@ -319,6 +320,8 @@ const printing = ref<'be' | 'bl' | null>(null)
     :open="planning"
     :tour="item"
     :editable="canUpdate && !frozen"
+    :sidebar-items="sidebarItems"
+    @select="((planning = false), goTo($event))"
     @close="planning = false"
     @changed="onPlanChanged"
   />

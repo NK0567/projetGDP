@@ -542,7 +542,7 @@ export function preparationApi(
       quantityL: lines.filter((line) => line.litres).reduce((sum, line) => sum + line.quantity, 0),
       capacityL: vehicles.reduce((sum, vehicle) => sum + (vehicle.capacityL ?? 0), 0)
     },
-    issues,
+    issues: issues.map((issue) => ({ ...issue, detail: issueLabel(language, issue) })),
     checks: checksOf(language, issues, row, vehicles),
     createdAt: row.createdAt,
     createdBy: row.createdBy,

@@ -9,12 +9,14 @@ import type { TourCheck } from '../types/tour.types'
  * checks. What is still to load and a capacity that does not cover everything are not faults: a
  * partial delivery is allowed, the rest waits for another tour.
  */
-const props = defineProps<{ checks: TourCheck[] }>()
+const props = defineProps<{ checks?: TourCheck[]; messages?: string[] }>()
 
 const { t } = useI18n()
 const NOT_A_FAULT = ['allPlaced', 'capacity']
 const reasons = computed(() =>
-  props.checks.filter((check) => !check.ok && !NOT_A_FAULT.includes(check.code))
+  props.messages
+    ? props.messages.map((detail, index) => ({ code: String(index), detail }))
+    : (props.checks ?? []).filter((check) => !check.ok && !NOT_A_FAULT.includes(check.code))
 )
 </script>
 

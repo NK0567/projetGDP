@@ -1,13 +1,14 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Download, Funnel, Info, LayoutList, Minus, PenLine, Plus } from '@lucide/vue'
+import { PenLine, Plus, Trash2 } from '@lucide/vue'
 import type { SubListColumn } from '@/components/shared/RecordSubList.vue'
 import { useEntityForm, type FormValidationError } from '@/composables/useEntityForm'
 import { useFormValidationUi } from '@/composables/useFormValidationUi'
 import { useReferenceStore } from '@/stores/referenceStore'
 import { useUserStore } from '@/stores/user'
 import PaginationBar from '@/components/shared/PaginationBar.vue'
+import TourListToolbar from './TourListToolbar.vue'
 import TourAddRequestsDialog from './TourAddRequestsDialog.vue'
 import TourIssues from './TourIssues.vue'
 import { formatDate, formatNumber } from '@/utils/format'
@@ -105,7 +106,7 @@ const knownRequests = computed<RequestRow[]>(() => {
   }
   return [...known.values()]
 })
-/* Meeting of 7 December: the orders come after the creation, in the card, and are optional. The list
+/* The orders are optional and can be chosen at creation or later. The list
  * shows only the orders of the tour; « Ajouter une commande » opens the window to pick more, and a
  * trash icon in front of each one removes it. */
 const listed = computed<RequestRow[]>(() =>
@@ -131,8 +132,6 @@ const showRequestFilter = ref(false)
 const filterRecipient = ref('')
 const filterPoint = ref('')
 const filterProduct = ref('')
-const columnsOpen = ref(false)
-const infoOpen = ref(false)
 const hiddenColumns = ref<string[]>([])
 const requestColumns = computed(() => [
   { key: 'pump', label: t('dispatching.tour.col.pump') },
@@ -141,6 +140,10 @@ const requestColumns = computed(() => [
   { key: 'deliveryPoint', label: t('dispatching.tour.col.deliveryPoint') },
   { key: 'summary', label: t('dispatching.tour.col.summary') }
 ])
+const requestColspan = computed(
+  () =>
+    1 + requestColumns.value.filter((column) => shown(column.key)).length + (props.disabled ? 0 : 1)
+)
 const shown = (key: string) => !hiddenColumns.value.includes(key)
 const toggleColumn = (key: string) =>
   (hiddenColumns.value = shown(key)
@@ -188,10 +191,8 @@ function exportRequests() {
   link.click()
   URL.revokeObjectURL(link.href)
 }
-const iconButton =
-  'cursor-pointer flex h-8 w-8 items-center justify-center rounded text-muted-foreground transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40'
 const minusButton =
-  'cursor-pointer inline-flex h-5 w-5 items-center justify-center rounded-full border border-muted-foreground/60 text-muted-foreground hover:border-destructive hover:text-destructive'
+  'cursor-pointer inline-flex items-center justify-center rounded p-1.5 text-destructive hover:bg-destructive/10'
 /* The list of orders is paged at the bottom, as every list of the application. */
 const requestPage = ref(1)
 const requestLimit = ref(5)
@@ -243,6 +244,63 @@ const vehicleColumns = computed<SubListColumn[]>(() => [
   { sortKey: 'route', label: t('dispatching.tour.route') },
   { sortKey: 'departureTime', label: t('dispatching.tour.departureTime') }
 ])
+/* Search, filter, columns, export and information of the list of trucks. */
+const vehicleSearch = ref('')
+const showVehicleFilter = ref(false)
+const filterDriver = ref('')
+const filterRoute = ref('')
+const hiddenVehicleColumns = ref<string[]>([])
+const vehicleOptionalColumns = computed(() =>
+  vehicleColumns.value
+    .filter((column) => column.sortKey !== 'vehicle')
+    .map((column) => ({
+      key: column.sortKey,
+      label: column.label
+    }))
+)
+const shownVehicleColumns = computed(() =>
+  vehicleColumns.value.filter((column) => !hiddenVehicleColumns.value.includes(column.sortKey))
+)
+const toggleVehicleColumn = (key: string) =>
+  (hiddenVehicleColumns.value = hiddenVehicleColumns.value.includes(key)
+    ? hiddenVehicleColumns.value.filter((item) => item !== key)
+    : [...hiddenVehicleColumns.value, key])
+const visibleVehicles = computed(() =>
+  vehicleRows.value.filter(
+    (row) =>
+      (!vehicleSearch.value.trim() ||
+        [row.vehicle, row.trailer, row.driver, row.route, row.departureTime].some((value) =>
+          has(value, vehicleSearch.value)
+        )) &&
+      has(row.driver, filterDriver.value) &&
+      has(row.route, filterRoute.value)
+  )
+)
+const capacityShown = computed(() =>
+  visibleVehicles.value.reduce(
+    (sum, row) =>
+      sum + (options.value?.vehicles.find((item) => item.plate === row.vehicle)?.capacityL ?? 0),
+    0
+  )
+)
+function exportVehicles() {
+  const head = vehicleColumns.value.map((column) => column.label)
+  const rows = visibleVehicles.value.map((row) => [
+    row.vehicle,
+    row.driver,
+    row.trailer,
+    row.route,
+    row.departureTime
+  ])
+  const csv = [head, ...rows]
+    .map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(';'))
+    .join('\n')
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }))
+  link.download = `${props.initialData.no ?? 'tournee'}-camions.csv`
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
 const vehicleDialog = ref(false)
 const editIndex = ref<number | null>(null)
 const vehicleDraft = ref<TourVehicleInput>(
@@ -425,7 +483,6 @@ defineExpose({ ...expose, isComplete })
     </FormSection>
 
     <FormSection
-      v-if="!isNew"
       v-model:open="expandedSections.requests"
       :title="t('dispatching.tour.requests')"
       :summary="[summaryRequests]"
@@ -433,56 +490,21 @@ defineExpose({ ...expose, isComplete })
       <div class="xl:col-span-2 min-w-0 space-y-2" data-testid="tour-requests">
         <!-- Corner of the section, as in the reference design: a classic search input on the left;
              filter, columns, export, information and « Ajouter une commande » on the right. -->
-        <div class="flex flex-wrap items-center gap-2">
-          <input
-            v-model="requestSearch"
-            type="search"
-            class="w-full max-w-xs rounded border border-border bg-card px-3 py-1.5 text-sm"
-            :placeholder="t('common.search')"
-            data-testid="tour-requests-search"
-          />
-          <div class="relative ml-auto flex items-center gap-1">
-            <button
-              type="button"
-              :class="[iconButton, showRequestFilter ? 'bg-accent text-primary' : '']"
-              :title="t('dispatching.tour.filterRequests')"
-              :aria-label="t('dispatching.tour.filterRequests')"
-              data-testid="tour-requests-filter"
-              @click="showRequestFilter = !showRequestFilter"
-            >
-              <Funnel class="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              :class="[iconButton, columnsOpen ? 'bg-accent text-primary' : '']"
-              :title="t('dispatching.tour.columns')"
-              :aria-label="t('dispatching.tour.columns')"
-              data-testid="tour-requests-columns"
-              @click="columnsOpen = !columnsOpen"
-            >
-              <LayoutList class="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              :class="iconButton"
-              :title="t('dispatching.tour.exportRequests')"
-              :aria-label="t('dispatching.tour.exportRequests')"
-              :disabled="!visibleRequests.length"
-              data-testid="tour-requests-export"
-              @click="exportRequests"
-            >
-              <Download class="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              :class="[iconButton, infoOpen ? 'bg-accent text-primary' : '']"
-              :title="t('dispatching.tour.requestsInfo')"
-              :aria-label="t('dispatching.tour.requestsInfo')"
-              data-testid="tour-requests-info"
-              @click="infoOpen = !infoOpen"
-            >
-              <Info class="h-4 w-4" />
-            </button>
+        <TourListToolbar
+          v-model:search="requestSearch"
+          v-model:filter-open="showRequestFilter"
+          :columns="requestColumns"
+          :hidden="hiddenColumns"
+          :info-lines="[
+            t('dispatching.tour.infoCount', { count: visibleRequests.length }),
+            t('dispatching.tour.infoTotal', { volume: formatNumber(visibleTotal) })
+          ]"
+          :can-export="!!visibleRequests.length"
+          testid-prefix="tour-requests"
+          @toggle-column="toggleColumn"
+          @export="exportRequests"
+        >
+          <template #add>
             <button
               v-if="!disabled"
               type="button"
@@ -492,35 +514,8 @@ defineExpose({ ...expose, isComplete })
             >
               <Plus class="w-4 h-4 text-primary" /> {{ t('dispatching.tour.addRequests') }}
             </button>
-            <ul
-              v-if="columnsOpen"
-              class="absolute right-0 top-full z-20 mt-1 w-52 rounded border border-border bg-card py-1 text-sm shadow-md"
-              data-testid="tour-requests-columns-menu"
-            >
-              <li v-for="column in requestColumns" :key="column.key">
-                <label class="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-accent">
-                  <input
-                    type="checkbox"
-                    class="h-4 w-4 accent-primary"
-                    :checked="!hiddenColumns.includes(column.key)"
-                    @change="toggleColumn(column.key)"
-                  />
-                  {{ column.label }}
-                </label>
-              </li>
-            </ul>
-            <div
-              v-if="infoOpen"
-              class="absolute right-0 top-full z-20 mt-1 w-60 rounded border border-border bg-card p-3 text-sm shadow-md"
-              data-testid="tour-requests-info-panel"
-            >
-              <p>{{ t('dispatching.tour.infoCount', { count: visibleRequests.length }) }}</p>
-              <p class="text-muted-foreground">
-                {{ t('dispatching.tour.infoTotal', { volume: formatNumber(visibleTotal) }) }}
-              </p>
-            </div>
-          </div>
-        </div>
+          </template>
+        </TourListToolbar>
         <div v-if="showRequestFilter" class="grid gap-2 sm:grid-cols-3">
           <BaseFormField :label="t('dispatching.tour.col.recipient')">
             <FormInput v-model="filterRecipient" />
@@ -532,14 +527,10 @@ defineExpose({ ...expose, isComplete })
             <FormInput v-model="filterProduct" />
           </BaseFormField>
         </div>
-        <p v-if="!listed.length" class="text-sm text-muted-foreground py-3">
-          {{ t('dispatching.tour.noRequests') }}
-        </p>
-        <div v-else class="overflow-x-auto rounded border border-border">
+        <div class="overflow-x-auto rounded border border-border">
           <table class="w-full text-sm">
             <thead class="bg-muted/60 text-left text-xs font-semibold text-muted-foreground">
               <tr>
-                <th v-if="!disabled" class="w-10 px-3 py-2"></th>
                 <th class="px-3 py-2">{{ t('dispatching.tour.col.requestNo') }}</th>
                 <th v-if="shown('pump')" class="px-3 py-2">
                   {{ t('dispatching.tour.col.pump') }}
@@ -556,22 +547,18 @@ defineExpose({ ...expose, isComplete })
                 <th v-if="shown('summary')" class="px-3 py-2">
                   {{ t('dispatching.tour.col.summary') }}
                 </th>
+                <th v-if="!disabled" class="w-10 px-3 py-2"></th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border">
-              <tr v-for="request in pagedRequests" :key="request.no">
-                <td v-if="!disabled" class="px-3 py-2">
-                  <button
-                    type="button"
-                    :class="minusButton"
-                    :title="t('dispatching.tour.removeRequest')"
-                    :aria-label="t('dispatching.tour.removeRequest')"
-                    :data-testid="`remove-request-${request.no}`"
-                    @click="removeRequest(request.no)"
-                  >
-                    <Minus class="h-3 w-3" />
-                  </button>
+              <tr v-if="!pagedRequests.length">
+                <td :colspan="requestColspan" class="px-3 py-4 text-sm text-muted-foreground">
+                  {{
+                    listed.length ? t('common.subList.noMatch') : t('dispatching.tour.noRequests')
+                  }}
                 </td>
+              </tr>
+              <tr v-for="request in pagedRequests" :key="request.no">
                 <td class="px-3 py-2 text-primary font-medium">{{ request.no }}</td>
                 <td v-if="shown('pump')" class="px-3 py-2">
                   <ToggleSwitch
@@ -590,6 +577,18 @@ defineExpose({ ...expose, isComplete })
                   {{ request.deliveryPointName }}
                 </td>
                 <td v-if="shown('summary')" class="px-3 py-2">{{ request.summary }}</td>
+                <td v-if="!disabled" class="px-3 py-2 text-right">
+                  <button
+                    type="button"
+                    :class="minusButton"
+                    :title="t('dispatching.tour.removeRequest')"
+                    :aria-label="t('dispatching.tour.removeRequest')"
+                    :data-testid="`remove-request-${request.no}`"
+                    @click="removeRequest(request.no)"
+                  >
+                    <Trash2 class="h-4 w-4" />
+                  </button>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -608,39 +607,53 @@ defineExpose({ ...expose, isComplete })
     </FormSection>
 
     <FormSection
-      v-if="!isNew"
       v-model:open="expandedSections.vehicles"
       :title="t('dispatching.tour.vehicles')"
       :summary="[summaryVehicles]"
     >
       <div class="xl:col-span-2 min-w-0 space-y-2" data-field="vehicles">
-        <div v-if="!disabled" class="flex justify-end">
-          <button
-            type="button"
-            class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-border rounded hover:bg-accent"
-            @click="openVehicle(null)"
-          >
-            <Plus class="w-4 h-4 text-primary" /> {{ t('dispatching.tour.addVehicle') }}
-          </button>
+        <TourListToolbar
+          v-model:search="vehicleSearch"
+          v-model:filter-open="showVehicleFilter"
+          :columns="vehicleOptionalColumns"
+          :hidden="hiddenVehicleColumns"
+          :info-lines="[
+            t('dispatching.tour.infoVehicles', { count: visibleVehicles.length }),
+            t('dispatching.tour.infoCapacity', { volume: formatNumber(capacityShown) })
+          ]"
+          :can-export="!!visibleVehicles.length"
+          testid-prefix="tour-vehicles"
+          @toggle-column="toggleVehicleColumn"
+          @export="exportVehicles"
+        >
+          <template #add>
+            <button
+              v-if="!disabled"
+              type="button"
+              class="ml-1 cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-border rounded hover:bg-accent"
+              data-testid="tour-add-vehicle"
+              @click="openVehicle(null)"
+            >
+              <Plus class="w-4 h-4 text-primary" /> {{ t('dispatching.tour.addVehicle') }}
+            </button>
+          </template>
+        </TourListToolbar>
+        <div v-if="showVehicleFilter" class="grid gap-2 sm:grid-cols-2">
+          <BaseFormField :label="t('dispatching.tour.driver')">
+            <FormInput v-model="filterDriver" />
+          </BaseFormField>
+          <BaseFormField :label="t('dispatching.tour.route')">
+            <FormInput v-model="filterRoute" />
+          </BaseFormField>
         </div>
         <RecordSubList
-          :rows="vehicleRows"
-          :columns="vehicleColumns"
+          :rows="visibleVehicles"
+          :columns="shownVehicleColumns"
+          :filter-from="100000"
           row-key="index"
           :empty-text="t('dispatching.tour.noVehicle')"
         >
-          <!-- The minus comes first, as in the list of orders; the pencil stays at the end. -->
-          <template v-if="!disabled" #leading="{ row }">
-            <button
-              type="button"
-              :class="minusButton"
-              :title="t('common.delete')"
-              :aria-label="t('common.delete')"
-              @click="removeVehicle(Number(row.index))"
-            >
-              <Minus class="h-3 w-3" />
-            </button>
-          </template>
+          <!-- The pencil, then the bin on the last column, behind on the right. -->
           <template v-if="!disabled" #actions="{ row }">
             <button
               type="button"
@@ -649,6 +662,15 @@ defineExpose({ ...expose, isComplete })
               @click="openVehicle(Number(row.index))"
             >
               <PenLine class="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              :class="minusButton"
+              :title="t('common.delete')"
+              :aria-label="t('common.delete')"
+              @click="removeVehicle(Number(row.index))"
+            >
+              <Trash2 class="h-4 w-4" />
             </button>
           </template>
         </RecordSubList>

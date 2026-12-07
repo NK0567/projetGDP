@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { computed, onMounted } from 'vue'
+import { statusPillClass } from '@/utils/statusPill'
 import { useI18n } from 'vue-i18n'
 import type { FilterFieldDef } from '@/components/shared/AdvancedFilterPanel.vue'
 import type { TableColumn } from '@/components/shared/SortableTableHeader.vue'
@@ -42,6 +43,8 @@ const tableColumns = computed<TableColumn[]>(() => [
     sortKey: 'status',
     label: t('dispatching.tour.col.status'),
     minW: '130px',
+    cell: 'badge',
+    badgeClass: statusPillClass,
     formatter: optionLabel('tourStatus')
   },
   {

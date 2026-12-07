@@ -28,11 +28,7 @@ const codes = computed(() =>
       {{ t('planning.pickup.ops.noLists') }}
     </p>
     <BaseFormField :label="t('planning.pickup.ops.reasonType')" required>
-      <select
-        v-model="reason.reasonTypeNo"
-        :class="inputClass"
-        @change="reason.reasonCodeNo = ''"
-      >
+      <select v-model="reason.reasonTypeNo" :class="inputClass" @change="reason.reasonCodeNo = ''">
         <option value="" disabled>{{ t('planning.pickup.ops.pick') }}</option>
         <option v-for="item in lists?.reasonTypes ?? []" :key="item.no" :value="item.no">
           {{ item.name }}

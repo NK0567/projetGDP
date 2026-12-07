@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { FuelScope } from '@/modules/dispatching/shared/fuelScope'
+import { statusPillClass } from '@/utils/statusPill'
 import { computed, ref } from 'vue'
 import { Cable, Plus, RefreshCw, Upload, Truck } from '@lucide/vue'
 import type { MoreAction } from '@/components/shared/MoreActionsMenu.vue'
@@ -108,6 +109,19 @@ const inOrder = (columns: TableColumn[]) =>
       })
     : columns
 
+const followUpPillClass = (value: unknown) => {
+  const follow = String(value ?? '')
+  if (!follow) return 'hidden'
+  const tone = ['delivered', 'confirmed'].includes(follow)
+    ? 'bg-emerald-100 text-emerald-800'
+    : ['contested', 'refused'].includes(follow)
+      ? 'bg-rose-100 text-rose-800'
+      : ['postponed', 'to_replan'].includes(follow)
+        ? 'bg-amber-100 text-amber-800'
+        : 'bg-blue-100 text-blue-800'
+  return `inline-block max-w-full truncate rounded-full px-2.5 py-0.5 text-xs font-medium shadow-sm ${tone}`
+}
+
 const tableColumns = computed<TableColumn[]>(() =>
   inOrder([
     { sortKey: 'no', label: t('planning.deliveryRequests.col.no'), minW: '110px', cell: 'link' },
@@ -196,12 +210,16 @@ const tableColumns = computed<TableColumn[]>(() =>
       sortKey: 'status',
       label: t('planning.deliveryRequests.col.status'),
       minW: '130px',
+      cell: 'badge',
+      badgeClass: statusPillClass,
       formatter: optionLabel('deliveryRequestStatus')
     },
     {
       sortKey: 'followUp',
       label: t('planning.deliveryRequests.col.followUp'),
       minW: '220px',
+      // In the fuel list the follow-up is a coloured pill like the status (as in the Figma).
+      ...(props.scope === 'fuel' ? { cell: 'badge' as const, badgeClass: followUpPillClass } : {}),
       formatter: (value, item) => {
         const row = item as DeliveryRequestApi
         if (!value) return ''

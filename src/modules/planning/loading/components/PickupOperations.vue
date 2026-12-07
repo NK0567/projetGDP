@@ -37,7 +37,9 @@ const lists = ref<IncidentListsApi | null>(null)
 const dialog = ref<'vehicle' | 'site' | 'cancel' | 'deviate' | null>(null)
 const pointNo = ref('')
 /** The deliveries of the bon concerned, with where each goes when it is deviated. */
-const concerned = ref<{ pointNo: string; label: string; candidates: DeviationCandidateApi[]; target: string }[]>([])
+const concerned = ref<
+  { pointNo: string; label: string; candidates: DeviationCandidateApi[]; target: string }[]
+>([])
 
 const vehicleNo = ref('')
 const trailerNo = ref<string | null>(null)
@@ -312,7 +314,11 @@ async function confirm() {
               required
             >
               <select v-model="one.target" :class="inputClass">
-                <option v-for="item in one.candidates" :key="item.requestNo" :value="item.requestNo">
+                <option
+                  v-for="item in one.candidates"
+                  :key="item.requestNo"
+                  :value="item.requestNo"
+                >
                   {{ item.requestNo }} · {{ item.recipientName }} · {{ item.productName }}
                   {{ formatNumber(item.quantity) }}
                 </option>

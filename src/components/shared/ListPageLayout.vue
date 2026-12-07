@@ -248,6 +248,16 @@ onBeforeUnmount(() => {
                         {{ getCellDisplay(getCellValue(item, col), item, col) }}
                       </button>
                     </template>
+                    <template v-else-if="col.cell === 'badge'">
+                      <span
+                        :class="
+                          col.badgeClass?.(getCellValue(item, col), item) ??
+                          'block min-w-0 truncate'
+                        "
+                      >
+                        {{ getCellDisplay(getCellValue(item, col), item, col) }}
+                      </span>
+                    </template>
                     <template v-else>
                       <span class="block min-w-0 truncate">
                         {{ getCellDisplay(getCellValue(item, col), item, col) }}

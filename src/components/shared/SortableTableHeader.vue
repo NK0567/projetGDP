@@ -9,8 +9,10 @@ export interface TableColumn {
   minW?: string
   width?: number
   field?: string
-  cell?: 'text' | 'link'
+  cell?: 'text' | 'link' | 'badge'
   formatter?: (value: unknown, item: unknown) => string
+  /** Classes of the pill of a « badge » cell. */
+  badgeClass?: (value: unknown, item: unknown) => string
   cellClass?: (value: unknown, item: unknown) => string
   align?: 'left' | 'right' | 'center'
   /** Offered in the column picker but hidden until the user turns it on. */

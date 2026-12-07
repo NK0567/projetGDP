@@ -86,17 +86,21 @@ function clear() {
   choices.value = {}
 }
 function onSort(key: string, direction: 'ASC' | 'DESC') {
-  if (key === '__actions') return
+  if (key === '__actions' || key === '__leading') return
   sortBy.value = key
   sortDirection.value = direction
 }
 
 /* Read at each render: the actions slot may appear later (a list that becomes editable). */
 const hasActions = () => !!slots.actions
+const hasLeading = () => !!slots.leading
 /* The actions column has an empty header so that the borders line up. */
-const headerColumns = (): TableColumn[] =>
-  hasActions() ? [...props.columns, { sortKey: '__actions', label: '' }] : props.columns
-const columnCount = () => props.columns.length + (hasActions() ? 1 : 0)
+const headerColumns = (): TableColumn[] => [
+  ...(hasLeading() ? [{ sortKey: '__leading', label: '' }] : []),
+  ...props.columns,
+  ...(hasActions() ? [{ sortKey: '__actions', label: '' }] : [])
+]
+const columnCount = () => props.columns.length + (hasActions() ? 1 : 0) + (hasLeading() ? 1 : 0)
 const cellClass = 'px-2 py-1.5 text-card-foreground min-w-0 text-xs lg:text-sm align-top'
 </script>
 
@@ -163,6 +167,9 @@ const cellClass = 'px-2 py-1.5 text-card-foreground min-w-0 text-xs lg:text-sm a
             :class="[clickable ? 'cursor-pointer hover:bg-accent' : '', rowClass?.(row) ?? '']"
             @click="clickable && emit('row-click', row)"
           >
+            <td v-if="hasLeading()" class="w-10 px-3 py-2" @click.stop>
+              <slot name="leading" :row="row" />
+            </td>
             <td
               v-for="column in columns"
               :key="column.sortKey"

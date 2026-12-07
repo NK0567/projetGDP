@@ -128,7 +128,7 @@ describe('scénario de test du dispatcheur', () => {
         }
       ]
     })
-    expect(JSON.stringify(mix.data)).toContain('deux clients')
+    expect(JSON.stringify(mix.data)).toContain('un seul client')
   })
 
   it('alertes : capacité dépassée et validation d’un plan vide', async () => {

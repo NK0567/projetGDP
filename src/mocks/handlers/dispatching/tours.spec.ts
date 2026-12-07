@@ -93,7 +93,7 @@ describe('loading preparation', () => {
       ]
     })
     expect(over.status).toBe(422)
-    expect(over.data.message).toContain('Capacity exceeded')
+    expect(over.data.message).toContain('9000 L for 8000 L')
     // An unfinished plan is saved; the preparation stays pending.
     const saved = await send('put', `${BASE}/${prep.no}/plan`, {
       entries: [
@@ -152,7 +152,7 @@ describe('loading preparation', () => {
     body.vehicles = body.vehicles.map((vehicle) => ({ ...vehicle, driverNo: driver as never }))
     const result = await send('post', BASE, body)
     expect(result.status).toBe(422)
-    expect(result.data.message).toContain('already on another vehicle')
+    expect(result.data.message).toContain('already on another truck')
   })
 
   it('keeps every compartment of a fuel plan full and with one customer, by hand as by proposal', async () => {
@@ -194,7 +194,7 @@ describe('loading preparation', () => {
       ]
     })
     expect(result.status).toBe(422)
-    expect(result.data.message).toContain('Required equipment missing')
+    expect(result.data.message).toContain('missing on CT 4201')
   })
 
   it('validates the plan: one planned order per vehicle, its driver notified, the plan frozen', async () => {

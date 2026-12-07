@@ -2,143 +2,143 @@ import type { LocalizedText } from '../../i18n'
 
 export const DISPATCHING_MESSAGES = {
   densityOutOfRange: {
-    fr: 'Densité incorrecte pour {product} : elle doit être comprise entre {min} et {max} (valeur saisie : {value}).',
-    en: 'Invalid density for {product}: it must be between {min} and {max} (value entered: {value}).'
+    fr: 'Densité de {product} hors plage. Saisissez entre {min} et {max}.',
+    en: 'Density of {product} out of range. Enter between {min} and {max}.'
   },
   temperatureOutOfRange: {
-    fr: 'Température incorrecte : elle doit être comprise entre {min} et {max} °C (valeur saisie : {value}).',
-    en: 'Invalid temperature: it must be between {min} and {max} °C (value entered: {value}).'
+    fr: 'Température hors plage. Saisissez entre {min} et {max} °C.',
+    en: 'Temperature out of range. Enter between {min} and {max} °C.'
   },
   volumeOutOfRange: {
-    fr: 'Volume incorrect ({label}) : il doit être compris entre {min} et {max} litres (valeur saisie : {value}).',
-    en: 'Invalid volume ({label}): it must be between {min} and {max} litres (value entered: {value}).'
+    fr: 'Volume hors plage ({label}). Saisissez entre {min} et {max} L.',
+    en: 'Volume out of range ({label}). Enter between {min} and {max} L.'
   },
   measureNotNumber: {
-    fr: "La valeur saisie pour « {label} » n'est pas un nombre.",
-    en: 'The value entered for "{label}" is not a number.'
+    fr: '« {label} » : saisissez un nombre.',
+    en: '"{label}": enter a number.'
   },
   tourValidated: {
-    fr: 'La tournée est validée : elle ne se modifie plus que par les bons.',
-    en: 'The tour is validated: it now changes only through its notes.'
+    fr: 'Tournée validée. Passez par les bons pour la modifier.',
+    en: 'Tour validated. Use the notes to change it.'
   },
   tourNotValidable: {
-    fr: 'La tournée ne peut pas être validée : {details}',
-    en: 'The tour cannot be validated: {details}'
+    fr: 'Validation impossible. {details}',
+    en: 'Cannot validate. {details}'
   },
   tourVehicleIncomplete: {
-    fr: 'Le véhicule {plate} a des commandes : choisissez son conducteur et son itinéraire type.',
-    en: 'Vehicle {plate} has orders: choose its driver and its route type.'
+    fr: '{plate} : choisissez le conducteur et l’itinéraire type.',
+    en: '{plate}: choose the driver and the route type.'
   },
   tourRequestSpread: {
-    fr: 'La commande {no} doit être chargée sur un seul véhicule pour devenir un ordre de transport.',
-    en: 'Order {no} must be loaded on one vehicle to become a transport order.'
+    fr: 'Commande {no} : chargez-la sur un seul véhicule.',
+    en: 'Order {no}: load it on a single vehicle.'
   },
   tourEmptyPlan: {
-    fr: 'Le plan ne contient aucune commande à charger.',
-    en: 'The plan holds no order to load.'
+    fr: 'Plan vide. Répartissez au moins une commande.',
+    en: 'Empty plan. Spread at least one order.'
   },
   tourNotDispatched: {
-    fr: 'La tournée doit être dispatchée avant d’être validée.',
-    en: 'The tour must be dispatched before it is validated.'
+    fr: 'Dispatchez la tournée avant de la valider.',
+    en: 'Dispatch the tour before validating it.'
   },
   tourDepotRequired: {
     fr: 'Choisissez un dépôt de chargement.',
     en: 'Choose a loading depot.'
   },
   tourRequestNotPending: {
-    fr: 'La commande {no} n’est plus en attente : elle ne peut pas entrer dans la tournée.',
-    en: 'Order {no} is no longer pending: it cannot enter the tour.'
+    fr: 'Commande {no} indisponible. Retirez-la de la tournée.',
+    en: 'Order {no} unavailable. Remove it from the tour.'
   },
   tourVehicleNoGoods: {
-    fr: 'Le véhicule {plate} ne porte pas de marchandise : ajoutez sa remorque.',
-    en: 'Vehicle {plate} carries no goods: add its trailer.'
+    fr: '{plate} ne porte pas de marchandise. Ajoutez sa remorque.',
+    en: '{plate} carries no goods. Add its trailer.'
   },
   tourVehicleUnusable: {
-    fr: 'Le véhicule {plate} est immobilisé ou hors service : il ne peut pas partir.',
-    en: 'Vehicle {plate} is immobilized or out of service: it cannot go out.'
+    fr: '{plate} est immobilisé. Choisissez un autre véhicule.',
+    en: '{plate} is immobilized. Choose another vehicle.'
   },
   tourVehicleNotMotorized: {
-    fr: '{plate} ne roule pas seul : choisissez son tracteur, puis {plate} comme remorque.',
-    en: '{plate} does not drive itself: choose its tractor, then {plate} as trailer.'
+    fr: '{plate} n’est pas un tracteur. Choisissez un tracteur, puis {plate} en remorque.',
+    en: '{plate} is not a tractor. Choose a tractor, then {plate} as trailer.'
   },
   tourVehicleTwice: {
-    fr: 'Le véhicule {plate} est déjà dans la tournée.',
-    en: 'Vehicle {plate} is already in the tour.'
+    fr: '{plate} est déjà dans la tournée. Choisissez un autre véhicule.',
+    en: '{plate} is already in the tour. Choose another vehicle.'
   },
   bonCancelUnchecked: {
-    fr: 'Pour annuler le bon, « Annuler le bon » doit être coché.',
-    en: 'To cancel the bon, « Cancel the bon » must be ticked.'
+    fr: 'Cochez « Annuler le bon » pour continuer.',
+    en: 'Tick "Cancel the bon" to continue.'
   },
   tourDriverIneligible: {
-    fr: 'Le conducteur {driver} ne peut pas conduire aujourd’hui : {reasons}',
-    en: 'Driver {driver} cannot drive today: {reasons}'
+    fr: '{driver} ne peut pas conduire : {reasons}. Choisissez un autre conducteur.',
+    en: '{driver} cannot drive: {reasons}. Choose another driver.'
   },
   tourDriverTwice: {
-    fr: 'Le conducteur {driver} est déjà sur un autre camion de la tournée.',
-    en: 'Driver {driver} is already on another vehicle of the tour.'
+    fr: '{driver} est déjà sur un autre camion. Choisissez un autre conducteur.',
+    en: '{driver} is already on another truck. Choose another driver.'
   },
   tourEntryUnknown: {
-    fr: 'Une ligne du plan ne correspond à aucun véhicule, compartiment ou commande de la tournée.',
-    en: 'A plan entry matches no vehicle, compartment or order of the tour.'
+    fr: 'Ligne du plan inconnue. Initialisez, puis répartissez à nouveau.',
+    en: 'Unknown plan line. Reset, then spread again.'
   },
   tourOverRequest: {
-    fr: 'La commande {no} est répartie au-delà de sa quantité ({quantity} {unit}).',
-    en: 'Order {no} is shared beyond its quantity ({quantity} {unit}).'
+    fr: 'Commande {no} répartie au-delà de {quantity} {unit}. Réduisez la quantité.',
+    en: 'Order {no} spread beyond {quantity} {unit}. Reduce the quantity.'
   },
   tourCompartmentCustomers: {
-    fr: 'Le compartiment {compartment} de {plate} ne peut pas recevoir les produits de deux clients.',
-    en: 'Compartment {compartment} of {plate} cannot hold the products of two customers.'
+    fr: '{plate}, compartiment {compartment} : un seul client. Choisissez un autre compartiment.',
+    en: '{plate}, compartment {compartment}: one customer only. Choose another compartment.'
   },
   tourCompartmentVolume: {
-    fr: 'Capacité dépassée : le compartiment {compartment} de {plate} reçoit {used} L pour {volume} L.',
-    en: 'Capacity exceeded: compartment {compartment} of {plate} gets {used} L for {volume} L.'
+    fr: '{plate}, compartiment {compartment} : {used} L pour {volume} L. Réduisez la quantité.',
+    en: '{plate}, compartment {compartment}: {used} L for {volume} L. Reduce the quantity.'
   },
   tourCompartmentFamily: {
-    fr: 'Règle du compartiment {compartment} de {plate} : il n’accepte pas la catégorie {family}.',
-    en: 'Rule of compartment {compartment} of {plate}: it does not take category {family}.'
+    fr: '{plate}, compartiment {compartment} : catégorie {family} refusée. Choisissez un autre compartiment.',
+    en: '{plate}, compartment {compartment}: category {family} refused. Choose another compartment.'
   },
   tourCompartmentContent: {
-    fr: 'Règle du compartiment {compartment} de {plate} : un seul {what} à la fois.',
-    en: 'Rule of compartment {compartment} of {plate}: one {what} at a time.'
+    fr: '{plate}, compartiment {compartment} : un seul {what}. Choisissez un autre compartiment.',
+    en: '{plate}, compartment {compartment}: one {what} only. Choose another compartment.'
   },
   tourIncompatible: {
-    fr: 'Compatibilité : {productA} et {productB} ne peuvent pas voyager ensemble sur {plate}.',
-    en: 'Compatibility: {productA} and {productB} cannot travel together on {plate}.'
+    fr: '{productA} et {productB} sont incompatibles sur {plate}. Séparez-les.',
+    en: '{productA} and {productB} are incompatible on {plate}. Separate them.'
   },
   tourEquipment: {
-    fr: 'Équipement exigé absent : {point} demande {equipment}, que {plate} n’a pas.',
-    en: 'Required equipment missing: {point} needs {equipment}, which {plate} lacks.'
+    fr: '{point} exige {equipment}, absent de {plate}. Choisissez un autre véhicule.',
+    en: '{point} requires {equipment}, missing on {plate}. Choose another vehicle.'
   },
   tourNotFuel: {
-    fr: 'La commande {no} ne porte pas que du carburant : elle ne peut pas entrer dans une tournée.',
-    en: 'Order {no} does not carry fuel only: it cannot enter a tour.'
+    fr: 'Commande {no} non carburant. Retirez-la de la tournée.',
+    en: 'Order {no} is not fuel. Remove it from the tour.'
   },
   bonRequestInvalid: {
-    fr: 'Seule une commande carburant en enlèvement par le client ou en pipeline peut recevoir un bon hors tournée.',
-    en: 'Only a fuel order set to pickup by the client or pipeline can get a bon outside a tour.'
+    fr: 'Bon hors tournée impossible. Choisissez une commande en enlèvement client ou pipeline.',
+    en: 'No bon outside a tour. Choose a pickup or pipeline order.'
   },
   bonExists: {
-    fr: 'Cette commande a déjà un bon en cours : {no}. Annulez-le avant d’en créer un autre.',
-    en: 'This order already has a bon in progress: {no}. Cancel it before making another.'
+    fr: 'Bon {no} déjà en cours. Annulez-le d’abord.',
+    en: 'Bon {no} already in progress. Cancel it first.'
   },
   bonQuantity: {
-    fr: 'La quantité à enlever doit être positive et ne pas dépasser celle de la commande ({max} L).',
-    en: 'The quantity to pick up must be positive and not above the order ({max} L).'
+    fr: 'Quantité invalide. Saisissez entre 1 et {max} L.',
+    en: 'Invalid quantity. Enter between 1 and {max} L.'
   },
   bonClosed: {
-    fr: 'Le bon est déjà confirmé ou annulé : il ne se modifie plus.',
-    en: 'The bon is already confirmed or cancelled: it cannot change any more.'
+    fr: 'Bon déjà confirmé ou annulé. Actualisez la fiche.',
+    en: 'Bon already confirmed or cancelled. Refresh the card.'
   },
   bonConfirmMissing: {
-    fr: 'Pour confirmer, renseignez le n° BSL, le camion, le volume enlevé, le volume à 15°C, la température et la densité.',
-    en: 'To confirm, fill in the BSL number, the truck, the picked-up volume, the volume at 15°C, the temperature and the density.'
+    fr: 'Renseignez le BSL, le camion, les volumes, la température et la densité.',
+    en: 'Fill in the BSL, the truck, the volumes, the temperature and the density.'
   },
   bonDensity: {
-    fr: 'La densité doit être comprise entre 0,5 et 1,2 et la température entre -20 et 60 °C.',
-    en: 'The density must be between 0.5 and 1.2 and the temperature between -20 and 60 °C.'
+    fr: 'Densité entre 0,5 et 1,2 et température entre -20 et 60 °C.',
+    en: 'Density between 0.5 and 1.2 and temperature between -20 and 60 °C.'
   },
   requestMixed: {
-    fr: 'Une commande ne mélange pas le carburant et les articles classiques : faites deux commandes, le carburant passe par Dispatching.',
-    en: 'An order does not mix fuel and classic articles: make two orders, fuel goes through Dispatching.'
+    fr: 'Carburant et articles classiques : faites deux commandes.',
+    en: 'Fuel and classic articles: make two orders.'
   }
 } as const satisfies Record<string, LocalizedText>

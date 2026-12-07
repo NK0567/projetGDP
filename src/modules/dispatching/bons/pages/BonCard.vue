@@ -125,6 +125,10 @@ async function run(step: () => Promise<unknown>) {
     await refresh()
   } catch (cause) {
     saveError.value = apiErrorMessage(cause, t('dispatching.bon.actionError'))
+    // The card may be out of date (the bon moved on elsewhere): reload it, and close the window
+    // of a pickup that is confirmed already.
+    await refresh().catch(() => undefined)
+    if (note.value?.status === 'confirmed') confirming.value = null
   } finally {
     busy.value = false
   }
@@ -203,7 +207,7 @@ const actions = computed<BonAction[]>(() => {
       icon: Printer,
       group: 'main',
       // The guide prints from the tour: Imprimer leads to the card of the tour, where Imprimer BEs,
-      // Imprimer BLs and Imprimer le programme are. A bon outside a tour has no print of its own.
+      // Imprimer BLs are. A bon outside a tour has no print of its own.
       hidden: bon.kind !== 'tour' || !bon.tourNo,
       run: () =>
         void router.push({

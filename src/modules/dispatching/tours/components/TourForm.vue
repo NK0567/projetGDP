@@ -629,6 +629,18 @@ defineExpose({ ...expose, isComplete })
           row-key="index"
           :empty-text="t('dispatching.tour.noVehicle')"
         >
+          <!-- The minus comes first, as in the list of orders; the pencil stays at the end. -->
+          <template v-if="!disabled" #leading="{ row }">
+            <button
+              type="button"
+              :class="minusButton"
+              :title="t('common.delete')"
+              :aria-label="t('common.delete')"
+              @click="removeVehicle(Number(row.index))"
+            >
+              <Minus class="h-3 w-3" />
+            </button>
+          </template>
           <template v-if="!disabled" #actions="{ row }">
             <button
               type="button"
@@ -637,14 +649,6 @@ defineExpose({ ...expose, isComplete })
               @click="openVehicle(Number(row.index))"
             >
               <PenLine class="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              :class="minusButton"
-              :aria-label="t('common.delete')"
-              @click="removeVehicle(Number(row.index))"
-            >
-              <Minus class="h-3 w-3" />
             </button>
           </template>
         </RecordSubList>

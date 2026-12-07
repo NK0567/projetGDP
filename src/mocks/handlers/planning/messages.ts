@@ -330,16 +330,16 @@ export const PLANNING_MESSAGES = {
     en: 'A deviation is possible only to a recipient waiting for the same product, for a quantity the compartment covers.'
   },
   measureRequired: {
-    fr: "Renseignez « {label} » pour chaque produit chargé avant de confirmer l'enlèvement.",
-    en: 'Enter "{label}" for every loaded product before confirming the pickup.'
+    fr: 'Renseignez « {label} » pour chaque produit.',
+    en: 'Enter "{label}" for each product.'
   },
   pickupNotIssued: {
     fr: 'Le bon d’enlèvement existe une fois l’ordre planifié sur un véhicule.',
     en: 'The pickup note exists once the order is planned on a vehicle.'
   },
   pickupConfirmed: {
-    fr: 'L’enlèvement est déjà confirmé : le bon ne change plus.',
-    en: 'The pickup is already confirmed: the note no longer changes.'
+    fr: 'Enlèvement déjà confirmé. Actualisez la fiche.',
+    en: 'Pickup already confirmed. Refresh the card.'
   },
   trackingNotDeclared: {
     fr: 'La livraison n’a pas encore été déclarée par le conducteur.',

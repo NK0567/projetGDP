@@ -528,14 +528,14 @@ const frozen = computed(
                         <button
                           v-if="editable && !frozen"
                           type="button"
-                          class="shrink-0 rounded p-0.5 text-[#7c8592] hover:bg-accent hover:text-primary"
+                          class="inline-flex h-[2.1cqw] min-h-4 w-[2.1cqw] min-w-4 shrink-0 items-center justify-center rounded-full border border-[#7c8592]/70 text-[#7c8592] hover:bg-accent disabled:opacity-40"
                           :disabled="busy"
                           :title="t('dispatching.tour.emptyAction')"
                           :aria-label="t('dispatching.tour.emptyAction')"
                           :data-testid="`plan-empty-${vehicle.vehicleNo}-${compartment.no}`"
                           @click="pick(vehicle, compartment, '')"
                         >
-                          <Minus class="h-3 w-3" />
+                          <Minus class="h-[55%] w-[55%]" />
                         </button>
                       </span>
                       <span v-else class="text-[#777b86]">C{{ compartment.no }}</span>

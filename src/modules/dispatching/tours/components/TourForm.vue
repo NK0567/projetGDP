@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PenLine, Plus, Trash2 } from '@lucide/vue'
+import { Download, Funnel, Info, LayoutList, Minus, PenLine, Plus } from '@lucide/vue'
 import type { SubListColumn } from '@/components/shared/RecordSubList.vue'
 import { useEntityForm, type FormValidationError } from '@/composables/useEntityForm'
 import { useFormValidationUi } from '@/composables/useFormValidationUi'
@@ -125,15 +125,82 @@ function addRequests(nos: string[]) {
   draft.requestNos = [...draft.requestNos, ...nos.filter((no) => !draft.requestNos.includes(no))]
   adding.value = false
 }
+/* Search, filter, columns, export and information of the list of orders. */
+const requestSearch = ref('')
+const showRequestFilter = ref(false)
+const filterRecipient = ref('')
+const filterPoint = ref('')
+const filterProduct = ref('')
+const columnsOpen = ref(false)
+const infoOpen = ref(false)
+const hiddenColumns = ref<string[]>([])
+const requestColumns = computed(() => [
+  { key: 'pump', label: t('dispatching.tour.col.pump') },
+  { key: 'desiredDate', label: t('dispatching.tour.col.desiredDate') },
+  { key: 'recipient', label: t('dispatching.tour.col.recipient') },
+  { key: 'deliveryPoint', label: t('dispatching.tour.col.deliveryPoint') },
+  { key: 'summary', label: t('dispatching.tour.col.summary') }
+])
+const shown = (key: string) => !hiddenColumns.value.includes(key)
+const toggleColumn = (key: string) =>
+  (hiddenColumns.value = shown(key)
+    ? [...hiddenColumns.value, key]
+    : hiddenColumns.value.filter((item) => item !== key))
+const has = (value: string | null | undefined, needle: string) =>
+  !needle.trim() || (value ?? '').toLowerCase().includes(needle.trim().toLowerCase())
+const visibleRequests = computed(() =>
+  listed.value.filter(
+    (request) =>
+      (!requestSearch.value.trim() ||
+        [request.no, request.recipientName, request.deliveryPointName, request.summary].some(
+          (value) => has(value, requestSearch.value)
+        )) &&
+      has(request.recipientName, filterRecipient.value) &&
+      has(request.deliveryPointName, filterPoint.value) &&
+      has(request.summary, filterProduct.value)
+  )
+)
+const visibleTotal = computed(() =>
+  visibleRequests.value.reduce((sum, request) => sum + (request.quantityL ?? 0), 0)
+)
+watch([requestSearch, filterRecipient, filterPoint, filterProduct], () => (requestPage.value = 1))
+function exportRequests() {
+  const head = [
+    t('dispatching.tour.col.requestNo'),
+    t('dispatching.tour.col.desiredDate'),
+    t('dispatching.tour.col.recipient'),
+    t('dispatching.tour.col.deliveryPoint'),
+    t('dispatching.tour.col.summary')
+  ]
+  const rows = visibleRequests.value.map((request) => [
+    request.no,
+    request.desiredDate ?? '',
+    request.recipientName,
+    request.deliveryPointName,
+    request.summary
+  ])
+  const csv = [head, ...rows]
+    .map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(';'))
+    .join('\n')
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }))
+  link.download = `${props.initialData.no ?? 'tournee'}-commandes.csv`
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
+const iconButton =
+  'cursor-pointer flex h-8 w-8 items-center justify-center rounded text-muted-foreground transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40'
+const minusButton =
+  'cursor-pointer inline-flex h-5 w-5 items-center justify-center rounded-full border border-muted-foreground/60 text-muted-foreground hover:border-destructive hover:text-destructive'
 /* The list of orders is paged at the bottom, as every list of the application. */
 const requestPage = ref(1)
 const requestLimit = ref(5)
 const requestPages = computed(() =>
-  Math.max(1, Math.ceil(listed.value.length / requestLimit.value))
+  Math.max(1, Math.ceil(visibleRequests.value.length / requestLimit.value))
 )
 const pagedRequests = computed(() => {
   const page = Math.min(requestPage.value, requestPages.value)
-  return listed.value.slice((page - 1) * requestLimit.value, page * requestLimit.value)
+  return visibleRequests.value.slice((page - 1) * requestLimit.value, page * requestLimit.value)
 })
 function setRequestLimit(limit: number) {
   requestLimit.value = limit
@@ -364,30 +431,131 @@ defineExpose({ ...expose, isComplete })
       :summary="[summaryRequests]"
     >
       <div class="xl:col-span-2 min-w-0 space-y-2" data-testid="tour-requests">
-        <div v-if="!disabled" class="flex justify-end">
-          <button
-            type="button"
-            class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-border rounded hover:bg-accent"
-            data-testid="tour-add-request"
-            @click="adding = true"
-          >
-            <Plus class="w-4 h-4 text-primary" /> {{ t('dispatching.tour.addRequests') }}
-          </button>
+        <!-- Corner of the section, as in the reference design: a classic search input on the left;
+             filter, columns, export, information and « Ajouter une commande » on the right. -->
+        <div class="flex flex-wrap items-center gap-2">
+          <input
+            v-model="requestSearch"
+            type="search"
+            class="w-full max-w-xs rounded border border-border bg-card px-3 py-1.5 text-sm"
+            :placeholder="t('common.search')"
+            data-testid="tour-requests-search"
+          />
+          <div class="relative ml-auto flex items-center gap-1">
+            <button
+              type="button"
+              :class="[iconButton, showRequestFilter ? 'bg-accent text-primary' : '']"
+              :title="t('dispatching.tour.filterRequests')"
+              :aria-label="t('dispatching.tour.filterRequests')"
+              data-testid="tour-requests-filter"
+              @click="showRequestFilter = !showRequestFilter"
+            >
+              <Funnel class="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              :class="[iconButton, columnsOpen ? 'bg-accent text-primary' : '']"
+              :title="t('dispatching.tour.columns')"
+              :aria-label="t('dispatching.tour.columns')"
+              data-testid="tour-requests-columns"
+              @click="columnsOpen = !columnsOpen"
+            >
+              <LayoutList class="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              :class="iconButton"
+              :title="t('dispatching.tour.exportRequests')"
+              :aria-label="t('dispatching.tour.exportRequests')"
+              :disabled="!visibleRequests.length"
+              data-testid="tour-requests-export"
+              @click="exportRequests"
+            >
+              <Download class="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              :class="[iconButton, infoOpen ? 'bg-accent text-primary' : '']"
+              :title="t('dispatching.tour.requestsInfo')"
+              :aria-label="t('dispatching.tour.requestsInfo')"
+              data-testid="tour-requests-info"
+              @click="infoOpen = !infoOpen"
+            >
+              <Info class="h-4 w-4" />
+            </button>
+            <button
+              v-if="!disabled"
+              type="button"
+              class="ml-1 cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-border rounded hover:bg-accent"
+              data-testid="tour-add-request"
+              @click="adding = true"
+            >
+              <Plus class="w-4 h-4 text-primary" /> {{ t('dispatching.tour.addRequests') }}
+            </button>
+            <ul
+              v-if="columnsOpen"
+              class="absolute right-0 top-full z-20 mt-1 w-52 rounded border border-border bg-card py-1 text-sm shadow-md"
+              data-testid="tour-requests-columns-menu"
+            >
+              <li v-for="column in requestColumns" :key="column.key">
+                <label class="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-accent">
+                  <input
+                    type="checkbox"
+                    class="h-4 w-4 accent-primary"
+                    :checked="!hiddenColumns.includes(column.key)"
+                    @change="toggleColumn(column.key)"
+                  />
+                  {{ column.label }}
+                </label>
+              </li>
+            </ul>
+            <div
+              v-if="infoOpen"
+              class="absolute right-0 top-full z-20 mt-1 w-60 rounded border border-border bg-card p-3 text-sm shadow-md"
+              data-testid="tour-requests-info-panel"
+            >
+              <p>{{ t('dispatching.tour.infoCount', { count: visibleRequests.length }) }}</p>
+              <p class="text-muted-foreground">
+                {{ t('dispatching.tour.infoTotal', { volume: formatNumber(visibleTotal) }) }}
+              </p>
+            </div>
+          </div>
+        </div>
+        <div v-if="showRequestFilter" class="grid gap-2 sm:grid-cols-3">
+          <BaseFormField :label="t('dispatching.tour.col.recipient')">
+            <FormInput v-model="filterRecipient" />
+          </BaseFormField>
+          <BaseFormField :label="t('dispatching.tour.col.deliveryPoint')">
+            <FormInput v-model="filterPoint" />
+          </BaseFormField>
+          <BaseFormField :label="t('dispatching.tour.col.summary')">
+            <FormInput v-model="filterProduct" />
+          </BaseFormField>
         </div>
         <p v-if="!listed.length" class="text-sm text-muted-foreground py-3">
           {{ t('dispatching.tour.noRequests') }}
         </p>
         <div v-else class="overflow-x-auto rounded border border-border">
           <table class="w-full text-sm">
-            <thead class="bg-muted/60 text-left text-xs font-semibold text-muted-foreground">
+            <thead class="bg-[#d9eeee] text-left text-xs font-semibold text-[#273142]">
               <tr>
                 <th v-if="!disabled" class="w-10 px-3 py-2"></th>
                 <th class="px-3 py-2">{{ t('dispatching.tour.col.requestNo') }}</th>
-                <th class="px-3 py-2">{{ t('dispatching.tour.col.pump') }}</th>
-                <th class="px-3 py-2">{{ t('dispatching.tour.col.desiredDate') }}</th>
-                <th class="px-3 py-2">{{ t('dispatching.tour.col.recipient') }}</th>
-                <th class="px-3 py-2">{{ t('dispatching.tour.col.deliveryPoint') }}</th>
-                <th class="px-3 py-2">{{ t('dispatching.tour.col.summary') }}</th>
+                <th v-if="shown('pump')" class="px-3 py-2">
+                  {{ t('dispatching.tour.col.pump') }}
+                </th>
+                <th v-if="shown('desiredDate')" class="px-3 py-2">
+                  {{ t('dispatching.tour.col.desiredDate') }}
+                </th>
+                <th v-if="shown('recipient')" class="px-3 py-2">
+                  {{ t('dispatching.tour.col.recipient') }}
+                </th>
+                <th v-if="shown('deliveryPoint')" class="px-3 py-2">
+                  {{ t('dispatching.tour.col.deliveryPoint') }}
+                </th>
+                <th v-if="shown('summary')" class="px-3 py-2">
+                  {{ t('dispatching.tour.col.summary') }}
+                </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border">
@@ -395,31 +563,55 @@ defineExpose({ ...expose, isComplete })
                 <td v-if="!disabled" class="px-3 py-2">
                   <button
                     type="button"
-                    class="cursor-pointer p-1 text-muted-foreground hover:text-destructive"
+                    :class="minusButton"
                     :title="t('dispatching.tour.removeRequest')"
                     :aria-label="t('dispatching.tour.removeRequest')"
                     :data-testid="`remove-request-${request.no}`"
                     @click="removeRequest(request.no)"
                   >
-                    <Trash2 class="w-4 h-4" />
+                    <Minus class="h-3 w-3" />
                   </button>
                 </td>
                 <td class="px-3 py-2 text-primary font-medium">{{ request.no }}</td>
-                <td class="px-3 py-2">
-                  <ToggleSwitch
-                    :model-value="pumpOf(request.no)"
-                    :disabled="disabled"
+                <td v-if="shown('pump')" class="px-3 py-2">
+                  <div
+                    class="inline-flex rounded-full bg-muted p-0.5 text-xs"
+                    role="group"
                     :aria-label="t('dispatching.tour.col.pump')"
                     :data-testid="`pump-${request.no}`"
-                    @update:model-value="setPump(request.no, $event)"
-                  />
+                  >
+                    <button
+                      type="button"
+                      class="rounded-full px-2.5 py-0.5 disabled:cursor-not-allowed"
+                      :class="
+                        !pumpOf(request.no) ? 'bg-[#2e3648] text-white' : 'text-muted-foreground'
+                      "
+                      :disabled="disabled"
+                      @click="setPump(request.no, false)"
+                    >
+                      {{ t('common.no') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="rounded-full px-2.5 py-0.5 disabled:cursor-not-allowed"
+                      :class="
+                        pumpOf(request.no) ? 'bg-[#2e3648] text-white' : 'text-muted-foreground'
+                      "
+                      :disabled="disabled"
+                      @click="setPump(request.no, true)"
+                    >
+                      {{ t('common.yes') }}
+                    </button>
+                  </div>
                 </td>
-                <td class="px-3 py-2">
+                <td v-if="shown('desiredDate')" class="px-3 py-2">
                   {{ request.desiredDate ? formatDate(request.desiredDate) : '-' }}
                 </td>
-                <td class="px-3 py-2">{{ request.recipientName }}</td>
-                <td class="px-3 py-2">{{ request.deliveryPointName }}</td>
-                <td class="px-3 py-2">{{ request.summary }}</td>
+                <td v-if="shown('recipient')" class="px-3 py-2">{{ request.recipientName }}</td>
+                <td v-if="shown('deliveryPoint')" class="px-3 py-2">
+                  {{ request.deliveryPointName }}
+                </td>
+                <td v-if="shown('summary')" class="px-3 py-2">{{ request.summary }}</td>
               </tr>
             </tbody>
           </table>
@@ -428,7 +620,7 @@ defineExpose({ ...expose, isComplete })
           v-if="listed.length"
           :page="requestPage"
           :total-pages="requestPages"
-          :total="listed.length"
+          :total="visibleRequests.length"
           :limit="requestLimit"
           :page-size-options="[5, 10, 20]"
           @update:page="requestPage = $event"
@@ -470,11 +662,11 @@ defineExpose({ ...expose, isComplete })
             </button>
             <button
               type="button"
-              class="cursor-pointer p-1.5 text-muted-foreground hover:text-destructive"
+              :class="minusButton"
               :aria-label="t('common.delete')"
               @click="removeVehicle(Number(row.index))"
             >
-              <Trash2 class="w-4 h-4" />
+              <Minus class="h-3 w-3" />
             </button>
           </template>
         </RecordSubList>

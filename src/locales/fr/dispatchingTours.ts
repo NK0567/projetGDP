@@ -231,6 +231,13 @@ export default {
   'dispatching.tour.action.details': 'Détails',
   'dispatching.tour.action.print': 'Bon et impression',
   'dispatching.tour.pendingTitle': 'Commandes en attente de livraison',
+  'dispatching.tour.potentialErrors': 'Potentiels erreurs',
+  'dispatching.tour.filterRequests': 'Filtrer',
+  'dispatching.tour.columns': 'Colonnes',
+  'dispatching.tour.exportRequests': 'Exporter',
+  'dispatching.tour.requestsInfo': 'Informations',
+  'dispatching.tour.infoCount': '{count} commande(s)',
+  'dispatching.tour.infoTotal': 'Quantité totale : {volume} L',
   'dispatching.tour.pending': 'À charger',
   'dispatching.tour.allLoaded': 'Tout est réparti.',
   'dispatching.tour.frozen':

@@ -1,18 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  ClipboardList,
-  Eraser,
-  Minus,
-  Plus,
-  Printer,
-  Save,
-  Sparkles,
-  Truck,
-  User,
-  X
-} from '@lucide/vue'
+import { ClipboardList, Minus, Plus, Truck, User, X } from '@lucide/vue'
 import { apiErrorMessage } from '@/core/api/apiError'
 import { formatNumber } from '@/utils/format'
 import truckUrl from '@/assets/truck-box.webp'
@@ -300,8 +289,6 @@ const save = async () => {
 const frozen = computed(
   () => current.value.status === 'validated' || current.value.status === 'confirmed'
 )
-const ribbon =
-  'cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded border border-border text-card-foreground hover:bg-accent transition disabled:opacity-50 disabled:cursor-not-allowed'
 </script>
 
 <template>
@@ -312,332 +299,325 @@ const ribbon =
       @click="!busy && emit('close')"
     >
       <div
-        class="bg-card rounded-lg shadow-lg p-6 w-full mx-4 max-w-[1240px] max-h-[calc(100vh-4rem)] flex flex-col"
+        class="bg-card rounded-lg shadow-lg p-4 w-full mx-4 max-w-[1700px] h-[calc(100vh-5rem)] flex flex-col"
         data-testid="tour-planning"
         @click.stop
       >
-        <div class="flex items-center justify-between mb-3 shrink-0">
-          <h3 class="text-lg font-semibold text-card-foreground">
+        <!-- As in the reference design: the title on the left, then Initialiser (link),
+             Proposition auto (outline) and Sauvegarder (main) on the right, all on one line. -->
+        <div class="mb-3 flex shrink-0 flex-wrap items-center gap-2">
+          <h3 class="text-base font-semibold text-card-foreground">
             {{ t('dispatching.tour.planning') }} · {{ current.no }}
           </h3>
-          <button
-            type="button"
-            class="p-1 text-muted-foreground hover:text-card-foreground rounded transition"
-            :aria-label="t('common.close')"
-            :disabled="busy"
-            @click="emit('close')"
-          >
-            <X class="w-4 h-4" />
-          </button>
-        </div>
-
-        <!-- The ribbon of the document: Initialiser, Proposition auto, Sauvegarder (main), Imprimer. -->
-        <div class="flex flex-wrap items-center gap-2 pb-3 mb-3 border-b border-border shrink-0">
-          <template v-if="editable && !frozen">
-            <button
-              type="button"
-              :class="ribbon"
-              :disabled="busy || !plan.length"
-              data-testid="plan-reset"
-              @click="reset"
-            >
-              <Eraser class="w-4 h-4" /> {{ t('dispatching.tour.reset') }}
-            </button>
-            <button
-              type="button"
-              :class="ribbon"
-              :disabled="busy || !current.vehicles.length"
-              data-testid="plan-propose"
-              @click="propose"
-            >
-              <Sparkles class="w-4 h-4 text-primary" /> {{ t('dispatching.tour.autoProposal') }}
-            </button>
-            <button
-              type="button"
-              :class="[
-                ribbon,
-                'bg-primary text-primary-foreground border-primary hover:opacity-90 hover:bg-primary'
-              ]"
-              :disabled="busy || !plan.length"
-              data-testid="plan-save"
-              @click="save"
-            >
-              <Save class="w-4 h-4" /> {{ t('dispatching.tour.save') }}
-            </button>
-          </template>
-          <!-- « Imprimer... »: off while the tour is being entered. Once validated it leads back to
-               the card of the tour, where Imprimer BEs, Imprimer BLs and Imprimer le programme are
-               (GU Logistique Livraison, Impression des bons d'enlèvement et de livraison). -->
-          <button
-            type="button"
-            :class="ribbon"
-            :disabled="!frozen"
-            :title="!frozen ? t('dispatching.print.notValidated') : undefined"
-            data-testid="plan-print"
-            @click="emit('close')"
-          >
-            <Printer class="w-4 h-4" /> {{ t('dispatching.tour.print') }}
-          </button>
-          <span v-if="dirty" class="text-xs text-muted-foreground ml-auto">
+          <span v-if="dirty" class="ml-auto text-xs text-muted-foreground">
             {{ t('dispatching.tour.unsaved') }}
           </span>
+          <div class="flex items-center gap-2" :class="dirty ? '' : 'ml-auto'">
+            <template v-if="editable && !frozen">
+              <button
+                type="button"
+                class="cursor-pointer px-2 py-1.5 text-xs text-[#176b6b] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                :disabled="busy || !plan.length"
+                data-testid="plan-reset"
+                @click="reset"
+              >
+                {{ t('dispatching.tour.reset') }}
+              </button>
+              <button
+                type="button"
+                class="cursor-pointer rounded border border-[#36434e]/70 bg-white px-3 py-1.5 text-xs text-[#36434e] hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+                :disabled="busy || !current.vehicles.length"
+                data-testid="plan-propose"
+                @click="propose"
+              >
+                {{ t('dispatching.tour.autoProposal') }}
+              </button>
+              <button
+                type="button"
+                class="cursor-pointer rounded bg-[#176b6b] px-3 py-1.5 text-xs text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                :disabled="busy || !plan.length"
+                data-testid="plan-save"
+                @click="save"
+              >
+                {{ t('dispatching.tour.save') }}
+              </button>
+            </template>
+            <button
+              type="button"
+              class="rounded p-1 text-muted-foreground transition hover:text-card-foreground"
+              :aria-label="t('common.close')"
+              :disabled="busy"
+              @click="emit('close')"
+            >
+              <X class="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        <div class="min-h-0 flex-1 overflow-y-auto -mx-1 px-1">
-          <div class="space-y-3">
-            <FormAlerts :error="error" @clear:error="error = null" />
-            <TourIssues :checks="current.checks" />
-            <div class="grid items-stretch gap-[22px] lg:grid-cols-[347px_minmax(0,1fr)]">
-              <!-- Left panel of the reference design: orders waiting for delivery. -->
-              <section
-                class="relative min-h-[26rem] rounded-sm bg-[#d9eeee]"
-                data-testid="plan-pending"
-              >
-                <div class="absolute inset-0 flex flex-col">
-                  <h3 class="flex items-center gap-2 border-b border-[#478c8c]/60 px-3 py-2.5">
-                    <ClipboardList class="h-4 w-4 shrink-0 text-[#273142]" />
-                    <span class="min-w-0 flex-1">
-                      <span
-                        class="block truncate text-[12px] font-medium leading-tight text-[#273142]"
-                      >
-                        {{ t('dispatching.tour.pendingTitle') }}
-                      </span>
-                      <span
-                        class="block truncate text-[9px] font-normal leading-tight text-[#697a87]"
-                      >
-                        {{ t('dispatching.tour.leftToLoad', { volume: formatNumber(leftTotal) }) }}
-                      </span>
+        <div class="flex min-h-0 flex-1 flex-col gap-2">
+          <FormAlerts :error="error" @clear:error="error = null" />
+          <!-- Two independent columns: each one scrolls on its own. -->
+          <div
+            class="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-[22px] lg:grid-cols-[minmax(300px,29%)_minmax(0,1fr)]"
+          >
+            <!-- Left panel of the reference design: orders waiting for delivery. -->
+            <section
+              class="min-h-0 overflow-hidden rounded-sm bg-[#d9eeee] [container-type:inline-size]"
+              data-testid="plan-pending"
+            >
+              <div class="flex h-full min-h-0 flex-col">
+                <h3 class="flex items-center gap-2 border-b border-[#478c8c]/60 px-3 py-2.5">
+                  <ClipboardList class="h-4 w-4 shrink-0 text-[#273142]" />
+                  <span class="min-w-0 flex-1">
+                    <span
+                      class="block truncate text-[clamp(11px,3.5cqw,17px)] font-medium leading-tight text-[#273142]"
+                    >
+                      {{ t('dispatching.tour.pendingTitle') }}
                     </span>
                     <span
-                      class="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-[#176b6b] px-1 text-[8px] font-medium text-white"
-                      >{{ pending.length }}</span
+                      class="block truncate text-[clamp(9px,2.6cqw,13px)] font-normal leading-tight text-[#697a87]"
                     >
-                  </h3>
-                  <p v-if="!pending.length" class="px-3 py-3 text-sm text-success">
-                    {{ t('dispatching.tour.allLoaded') }}
-                  </p>
-                  <ul
-                    v-else
-                    class="plan-scroll min-h-0 flex-1 space-y-[6px] overflow-y-auto px-[6px] py-2"
+                      {{ t('dispatching.tour.leftToLoad', { volume: formatNumber(leftTotal) }) }}
+                    </span>
+                  </span>
+                  <span
+                    class="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-[#176b6b] px-1 text-[8px] font-medium text-white"
+                    >{{ pending.length }}</span
                   >
-                    <li
-                      v-for="item in pending"
-                      :key="lineKey(item.line)"
-                      class="flex min-h-[53px] items-center justify-between gap-2 rounded-[3px] px-3 py-1.5 shadow-[0_0_0_1px_rgba(71,140,140,0.12)]"
-                      :draggable="canDrag"
-                      @dragstart="onDragStart($event, lineKey(item.line))"
-                      @dragend="onDragEnd"
-                      :class="[
-                        selected === lineKey(item.line) ? 'bg-[#d7dfea]' : 'bg-white',
-                        canDrag ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
-                      ]"
-                      :data-testid="`plan-order-${lineKey(item.line)}`"
-                      @click="select(lineKey(item.line))"
-                    >
-                      <span class="min-w-0">
-                        <span class="block truncate text-[11px] leading-tight text-[#2e3648]">
-                          <span class="text-[#3b8083]">{{ item.line.requestNo }}</span> &bull;
-                          {{ item.line.recipientName }}
-                        </span>
-                        <span
-                          class="mt-1.5 block truncate text-[10px] leading-tight text-[#636f81]"
-                        >
-                          {{ item.line.productName
-                          }}<template v-if="needsPump(item.line)">
-                            &bull; {{ t('dispatching.tour.pumpRequired') }}</template
-                          >
-                        </span>
-                      </span>
-                      <span class="shrink-0 text-right tabular-nums">
-                        <span class="block text-[11px] leading-tight text-[#2e3648]"
-                          >{{ formatNumber(item.line.quantity) }}
-                          {{ unitLabel(item.line.unit) }}</span
-                        >
-                        <span class="mt-1.5 block text-[10px] leading-tight text-[#747f8f]">
-                          {{ t('dispatching.tour.left', { volume: formatNumber(item.left) }) }}
-                        </span>
-                      </span>
-                    </li>
-                  </ul>
-                </div>
-              </section>
-
-              <!-- Trucks: the picture edge to edge, a coloured band over the box holding the header
-                   and one card per compartment, the wheels left visible underneath. -->
-              <section class="min-w-0 space-y-[22px]">
-                <p v-if="!current.vehicles.length" class="text-sm text-muted-foreground">
-                  {{ t('dispatching.tour.noVehicle') }}
+                </h3>
+                <p v-if="!pending.length" class="px-3 py-3 text-sm text-success">
+                  {{ t('dispatching.tour.allLoaded') }}
                 </p>
-                <article
-                  v-for="vehicle in current.vehicles"
-                  :key="vehicle.vehicleNo"
-                  class="relative w-full select-none overflow-hidden bg-white"
-                  style="aspect-ratio: 1378 / 621"
-                  :data-testid="`plan-truck-${vehicle.vehicleNo}`"
+                <ul
+                  v-else
+                  class="plan-scroll min-h-0 flex-1 space-y-[6px] overflow-y-auto px-[6px] py-2"
                 >
-                  <img
-                    :src="truckUrl"
-                    alt=""
-                    class="block max-w-none"
-                    style="width: 104.5%; margin-top: -5.2%"
-                    draggable="false"
-                  />
-                  <div
-                    class="absolute flex flex-col overflow-hidden"
-                    :class="toneClass[tone(vehicle)]"
-                    style="left: 0.9%; right: 1.3%; top: 2.9%; height: 61%; padding: 1.3% 1.7% 0 3%"
+                  <li
+                    v-for="item in pending"
+                    :key="lineKey(item.line)"
+                    class="flex min-h-[53px] items-center justify-between gap-2 rounded-[3px] px-3 py-1.5 shadow-[0_0_0_1px_rgba(71,140,140,0.12)]"
+                    :draggable="canDrag"
+                    @dragstart="onDragStart($event, lineKey(item.line))"
+                    @dragend="onDragEnd"
+                    :class="[
+                      selected === lineKey(item.line) ? 'bg-[#d7dfea]' : 'bg-white',
+                      canDrag ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                    ]"
+                    :data-testid="`plan-order-${lineKey(item.line)}`"
+                    @click="select(lineKey(item.line))"
                   >
-                    <h3 class="flex items-center gap-2 text-[11px] leading-none text-[#36434e]">
-                      <Truck class="h-3.5 w-3.5 shrink-0" />
-                      <span class="font-medium">
-                        {{ vehicle.plate
-                        }}<template v-if="vehicle.trailerPlate">
-                          &bull; {{ vehicle.trailerPlate }}</template
+                    <span class="min-w-0">
+                      <span
+                        class="block truncate text-[clamp(10px,3.2cqw,15px)] leading-tight text-[#2e3648]"
+                      >
+                        <span class="text-[#3b8083]">{{ item.line.requestNo }}</span> &bull;
+                        {{ item.line.recipientName }}
+                      </span>
+                      <span
+                        class="mt-1.5 block truncate text-[clamp(9px,2.9cqw,14px)] leading-tight text-[#636f81]"
+                      >
+                        {{ item.line.productName
+                        }}<template v-if="needsPump(item.line)">
+                          &bull; {{ t('dispatching.tour.pumpRequired') }}</template
                         >
                       </span>
-                      <span v-if="vehicle.capacityL" class="text-[8px] text-[#839a9b]"
-                        >{{ formatNumber(vehicle.capacityL) }} L</span
+                    </span>
+                    <span class="shrink-0 text-right tabular-nums">
+                      <span
+                        class="block text-[clamp(10px,3.2cqw,15px)] leading-tight text-[#2e3648]"
+                        >{{ formatNumber(item.line.quantity) }}
+                        {{ unitLabel(item.line.unit) }}</span
                       >
-                      <User class="ml-1 h-3.5 w-3.5 shrink-0" />
-                      <span>{{ vehicle.driverName || t('dispatching.tour.noDriver') }}</span>
-                    </h3>
-                    <div class="mt-[2.1%] grid grid-cols-4 gap-[1%]">
-                      <div
-                        v-for="compartment in vehicle.compartments"
-                        :key="compartment.no"
-                        class="relative flex aspect-[2.04/1] min-h-[4.4rem] flex-col justify-between overflow-visible rounded-[3px] px-[7px] pb-2.5 pt-[6px] text-[11px] leading-tight shadow-[0_0_0_1px_rgba(0,0,0,0.04)]"
-                        :class="[
-                          blocked(vehicle, compartment)
-                            ? 'bg-[#d7dfea] cursor-not-allowed'
-                            : faulty(vehicle, compartment)
-                              ? 'bg-[#fee2e2] ring-1 ring-destructive'
-                              : 'bg-white',
-                          over === slotKey(vehicle, compartment) ? 'ring-2 ring-primary' : ''
-                        ]"
-                        :data-testid="`plan-slot-${vehicle.vehicleNo}-${compartment.no}`"
-                        @dblclick="openChoices(vehicle, compartment)"
-                        @dragover="onDragOver($event, vehicle, compartment)"
-                        @dragleave="over = null"
-                        @drop="onDrop($event, vehicle, compartment)"
+                      <span
+                        class="mt-1.5 block text-[clamp(9px,2.9cqw,14px)] leading-tight text-[#747f8f]"
                       >
-                        <!-- Product on top, the order (link) and the customer under it, the minus
+                        {{ t('dispatching.tour.left', { volume: formatNumber(item.left) }) }}
+                      </span>
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            </section>
+
+            <!-- Trucks: the picture edge to edge, a coloured band over the box holding the header
+                   and one card per compartment, the wheels left visible underneath. -->
+            <section class="plan-scroll min-h-0 min-w-0 space-y-[22px] overflow-y-auto pr-1">
+              <TourIssues :checks="current.checks" />
+              <p v-if="!current.vehicles.length" class="text-sm text-muted-foreground">
+                {{ t('dispatching.tour.noVehicle') }}
+              </p>
+              <article
+                v-for="vehicle in current.vehicles"
+                :key="vehicle.vehicleNo"
+                class="relative w-full select-none overflow-hidden bg-white [container-type:inline-size]"
+                style="aspect-ratio: 1378 / 621"
+                :data-testid="`plan-truck-${vehicle.vehicleNo}`"
+              >
+                <img
+                  :src="truckUrl"
+                  alt=""
+                  class="block max-w-none"
+                  style="width: 104.5%; margin-top: -5.2%"
+                  draggable="false"
+                />
+                <div
+                  class="absolute flex flex-col overflow-hidden"
+                  :class="toneClass[tone(vehicle)]"
+                  style="left: 0.9%; right: 1.3%; top: 2.9%; height: 61%; padding: 1.3% 1.7% 0 3%"
+                >
+                  <h3
+                    class="flex items-center gap-2 text-[clamp(9px,1.35cqw,16px)] leading-none text-[#36434e]"
+                  >
+                    <Truck class="h-[1.6cqw] min-h-3 w-[1.6cqw] min-w-3 shrink-0" />
+                    <span class="font-medium">
+                      {{ vehicle.plate
+                      }}<template v-if="vehicle.trailerPlate">
+                        &bull; {{ vehicle.trailerPlate }}</template
+                      >
+                    </span>
+                    <span
+                      v-if="vehicle.capacityL"
+                      class="text-[clamp(7px,1cqw,12px)] text-[#839a9b]"
+                      >{{ formatNumber(vehicle.capacityL) }} L</span
+                    >
+                    <User class="ml-1 h-[1.6cqw] min-h-3 w-[1.6cqw] min-w-3 shrink-0" />
+                    <span>{{ vehicle.driverName || t('dispatching.tour.noDriver') }}</span>
+                  </h3>
+                  <div class="mt-[2.1%] grid grid-cols-4 gap-[1%]">
+                    <div
+                      v-for="compartment in vehicle.compartments"
+                      :key="compartment.no"
+                      class="relative flex aspect-[2.04/1] min-h-[4.4rem] flex-col justify-between overflow-visible rounded-[3px] px-[7px] pb-2.5 pt-[6px] text-[clamp(9px,1.34cqw,16px)] leading-tight shadow-[0_0_0_1px_rgba(0,0,0,0.04)]"
+                      :class="[
+                        blocked(vehicle, compartment)
+                          ? 'bg-[#d7dfea] cursor-not-allowed'
+                          : faulty(vehicle, compartment)
+                            ? 'bg-[#fee2e2] ring-1 ring-destructive'
+                            : 'bg-white',
+                        over === slotKey(vehicle, compartment) ? 'ring-2 ring-primary' : ''
+                      ]"
+                      :data-testid="`plan-slot-${vehicle.vehicleNo}-${compartment.no}`"
+                      @dblclick="openChoices(vehicle, compartment)"
+                      @dragover="onDragOver($event, vehicle, compartment)"
+                      @dragleave="over = null"
+                      @drop="onDrop($event, vehicle, compartment)"
+                    >
+                      <!-- Product on top, the order (link) and the customer under it, the minus
                              icon empties the compartment (meeting of 7 December). -->
+                      <span
+                        v-if="heldLine(vehicle, compartment)"
+                        class="flex items-start justify-between gap-1"
+                      >
                         <span
-                          v-if="heldLine(vehicle, compartment)"
-                          class="flex items-start justify-between gap-1"
+                          class="truncate text-[#686c79]"
+                          :title="`${heldLine(vehicle, compartment)?.productName} · C${compartment.no}`"
                         >
-                          <span
-                            class="truncate text-[#686c79]"
-                            :title="`${heldLine(vehicle, compartment)?.productName} · C${compartment.no}`"
-                          >
-                            {{ heldLine(vehicle, compartment)?.productName }}
-                          </span>
-                          <button
-                            v-if="editable && !frozen"
-                            type="button"
-                            class="shrink-0 rounded p-0.5 text-[#7c8592] hover:bg-accent hover:text-primary"
-                            :disabled="busy"
-                            :title="t('dispatching.tour.emptyAction')"
-                            :aria-label="t('dispatching.tour.emptyAction')"
-                            :data-testid="`plan-empty-${vehicle.vehicleNo}-${compartment.no}`"
-                            @click="pick(vehicle, compartment, '')"
-                          >
-                            <Minus class="h-3 w-3" />
-                          </button>
-                        </span>
-                        <span v-else class="text-[#777b86]">C{{ compartment.no }}</span>
-                        <span
-                          v-if="heldLine(vehicle, compartment)"
-                          class="truncate text-[8px] text-[#8f98a4]"
-                          :title="`C${compartment.no} · ${heldLine(vehicle, compartment)?.requestNo} · ${heldLine(vehicle, compartment)?.recipientName}`"
-                        >
-                          <span class="text-[#7aaaaa]">{{
-                            heldLine(vehicle, compartment)?.requestNo
-                          }}</span>
-                          &bull; {{ heldLine(vehicle, compartment)?.recipientName }}
+                          {{ heldLine(vehicle, compartment)?.productName }}
                         </span>
                         <button
-                          v-if="
-                            !heldLine(vehicle, compartment) ||
-                            (selected &&
-                              editable &&
-                              !frozen &&
-                              !blocked(vehicle, compartment) &&
-                              compartment.volumeL !== null &&
-                              compartment.usedL < compartment.volumeL)
-                          "
+                          v-if="editable && !frozen"
                           type="button"
-                          class="mx-auto inline-flex h-4 w-4 items-center justify-center rounded-full border border-[#7c8592]/70 text-[#7c8592] hover:bg-accent disabled:opacity-40"
-                          :disabled="!editable || frozen || busy || blocked(vehicle, compartment)"
-                          :title="t('dispatching.tour.emptyLabel')"
-                          :aria-label="t('dispatching.tour.product')"
-                          :data-testid="`plan-add-${vehicle.vehicleNo}-${compartment.no}`"
-                          @click="add(vehicle, compartment)"
+                          class="shrink-0 rounded p-0.5 text-[#7c8592] hover:bg-accent hover:text-primary"
+                          :disabled="busy"
+                          :title="t('dispatching.tour.emptyAction')"
+                          :aria-label="t('dispatching.tour.emptyAction')"
+                          :data-testid="`plan-empty-${vehicle.vehicleNo}-${compartment.no}`"
+                          @click="pick(vehicle, compartment, '')"
                         >
-                          <Plus class="h-2.5 w-2.5" />
+                          <Minus class="h-3 w-3" />
                         </button>
-                        <span class="flex justify-end tabular-nums">
-                          <span
-                            class="text-[8px]"
-                            :class="
-                              compartment.volumeL !== null &&
-                              compartment.usedL > 0 &&
-                              compartment.usedL < compartment.volumeL
-                                ? 'text-destructive'
-                                : 'text-[#858993]'
-                            "
+                      </span>
+                      <span v-else class="text-[#777b86]">C{{ compartment.no }}</span>
+                      <span
+                        v-if="heldLine(vehicle, compartment)"
+                        class="truncate text-[clamp(7px,0.97cqw,12px)] text-[#8f98a4]"
+                        :title="`C${compartment.no} · ${heldLine(vehicle, compartment)?.requestNo} · ${heldLine(vehicle, compartment)?.recipientName}`"
+                      >
+                        <span class="text-[#7aaaaa]">{{
+                          heldLine(vehicle, compartment)?.requestNo
+                        }}</span>
+                        &bull; {{ heldLine(vehicle, compartment)?.recipientName }}
+                      </span>
+                      <button
+                        v-if="
+                          !heldLine(vehicle, compartment) ||
+                          (selected &&
+                            editable &&
+                            !frozen &&
+                            !blocked(vehicle, compartment) &&
+                            compartment.volumeL !== null &&
+                            compartment.usedL < compartment.volumeL)
+                        "
+                        type="button"
+                        class="mx-auto inline-flex h-[2.1cqw] min-h-4 w-[2.1cqw] min-w-4 items-center justify-center rounded-full border border-[#7c8592]/70 text-[#7c8592] hover:bg-accent disabled:opacity-40"
+                        :disabled="!editable || frozen || busy || blocked(vehicle, compartment)"
+                        :title="t('dispatching.tour.emptyLabel')"
+                        :aria-label="t('dispatching.tour.product')"
+                        :data-testid="`plan-add-${vehicle.vehicleNo}-${compartment.no}`"
+                        @click="add(vehicle, compartment)"
+                      >
+                        <Plus class="h-[55%] w-[55%]" />
+                      </button>
+                      <span class="flex justify-end tabular-nums">
+                        <span
+                          class="text-[clamp(7px,0.97cqw,12px)]"
+                          :class="
+                            compartment.volumeL !== null &&
+                            compartment.usedL > 0 &&
+                            compartment.usedL < compartment.volumeL
+                              ? 'text-destructive'
+                              : 'text-[#858993]'
+                          "
+                        >
+                          <span class="text-[clamp(8px,1.2cqw,14px)] font-medium"
+                            >{{ formatNumber(compartment.usedL) }} L</span
                           >
-                            <span class="text-[10px] font-medium"
-                              >{{ formatNumber(compartment.usedL) }} L</span
-                            >
-                            <span class="text-[#b3b9c2]">
-                              /{{
-                                compartment.volumeL !== null
-                                  ? `${formatNumber(compartment.volumeL)} L`
-                                  : t('dispatching.tour.noCapacity')
-                              }}
-                            </span>
+                          <span class="text-[#b3b9c2]">
+                            /{{
+                              compartment.volumeL !== null
+                                ? `${formatNumber(compartment.volumeL)} L`
+                                : t('dispatching.tour.noCapacity')
+                            }}
                           </span>
                         </span>
+                      </span>
+                      <span
+                        class="absolute inset-x-[4px] bottom-[4px] h-[3px] overflow-hidden rounded bg-[#d7dfea]"
+                      >
                         <span
-                          class="absolute inset-x-[4px] bottom-[4px] h-[3px] overflow-hidden rounded bg-[#d7dfea]"
+                          class="block h-full"
+                          :class="
+                            compartment.volumeL !== null && compartment.usedL < compartment.volumeL
+                              ? 'bg-[#bd3132]'
+                              : 'bg-[#15803d]'
+                          "
+                          :style="{ width: `${percent(compartment)}%` }"
+                        />
+                      </span>
+                      <ul
+                        v-if="picking === slotKey(vehicle, compartment)"
+                        class="absolute left-0 top-full z-20 mt-0.5 w-56 rounded border border-border bg-card py-1 shadow-md"
+                        :data-testid="`plan-choices-${vehicle.vehicleNo}-${compartment.no}`"
+                      >
+                        <li
+                          v-for="line in choicesFor(vehicle.vehicleNo, compartment.no)"
+                          :key="lineKey(line)"
                         >
-                          <span
-                            class="block h-full"
-                            :class="
-                              compartment.volumeL !== null &&
-                              compartment.usedL < compartment.volumeL
-                                ? 'bg-[#bd3132]'
-                                : 'bg-[#15803d]'
-                            "
-                            :style="{ width: `${percent(compartment)}%` }"
-                          />
-                        </span>
-                        <ul
-                          v-if="picking === slotKey(vehicle, compartment)"
-                          class="absolute left-0 top-full z-20 mt-0.5 w-56 rounded border border-border bg-card py-1 shadow-md"
-                          :data-testid="`plan-choices-${vehicle.vehicleNo}-${compartment.no}`"
-                        >
-                          <li
-                            v-for="line in choicesFor(vehicle.vehicleNo, compartment.no)"
-                            :key="lineKey(line)"
+                          <button
+                            type="button"
+                            class="block w-full px-3 py-1.5 text-left text-xs hover:bg-accent"
+                            :data-testid="`plan-choice-${lineKey(line)}`"
+                            @click="pick(vehicle, compartment, lineKey(line))"
                           >
-                            <button
-                              type="button"
-                              class="block w-full px-3 py-1.5 text-left text-xs hover:bg-accent"
-                              :data-testid="`plan-choice-${lineKey(line)}`"
-                              @click="pick(vehicle, compartment, lineKey(line))"
-                            >
-                              {{ labelOf(line) }}
-                            </button>
-                          </li>
-                        </ul>
-                      </div>
+                            {{ labelOf(line) }}
+                          </button>
+                        </li>
+                      </ul>
                     </div>
                   </div>
-                </article>
-              </section>
-            </div>
+                </div>
+              </article>
+            </section>
           </div>
         </div>
       </div>

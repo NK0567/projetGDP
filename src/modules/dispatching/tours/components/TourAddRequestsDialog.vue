@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Search, SlidersHorizontal } from '@lucide/vue'
+import { SlidersHorizontal } from '@lucide/vue'
 import PaginationBar from '@/components/shared/PaginationBar.vue'
 import { useOptionsStore } from '@/stores/optionsStore'
 import { formatDate } from '@/utils/format'
@@ -80,12 +80,11 @@ const toggle = (no: string, on: boolean) =>
   >
     <div class="space-y-3" data-testid="tour-add-requests">
       <div class="flex flex-wrap items-center gap-2">
-        <label class="relative flex-1 min-w-[14rem]">
-          <Search class="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
+        <label class="flex-1 min-w-[14rem]">
           <input
             v-model="search"
             type="search"
-            class="w-full rounded border border-border bg-card py-2 pl-8 pr-3 text-sm"
+            class="w-full rounded border border-border bg-card px-3 py-2 text-sm"
             :placeholder="t('common.search')"
             data-testid="add-requests-search"
           />

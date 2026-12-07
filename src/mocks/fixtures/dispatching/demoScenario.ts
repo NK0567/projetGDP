@@ -89,7 +89,7 @@ export async function playDispatchingDemo(server: MockServer): Promise<void> {
 
   // TOU-0004: validated then confirmed after loading, to show the closed tour.
   const fourth = await makeTour(
-    'Tournée du matin, chargée et confirmée',
+    'Tournée du matin, chargée et confirmée (livraison partielle)',
     0,
     ['DL-2026-0026'],
     [['VEH-003', 'VEH-021']],

@@ -331,7 +331,7 @@ const SEED: SeedRow[] = [
     deliveryMode: 'tour'
   },
   {
-    ...request('DL-2026-0026', 'CLI-010', 'DP-011', 'PRD-006', 8000, null, '2026-09-05', ''),
+    ...request('DL-2026-0026', 'CLI-010', 'DP-011', 'PRD-006', 40000, null, '2026-09-05', ''),
     transportOrderNo: null,
     origin: 'request',
     deliveryMode: 'tour'

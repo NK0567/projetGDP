@@ -229,6 +229,13 @@ export default {
   'dispatching.tour.action.details': 'Details',
   'dispatching.tour.action.print': 'Bon and printing',
   'dispatching.tour.pendingTitle': 'Orders waiting for delivery',
+  'dispatching.tour.potentialErrors': 'Potential errors',
+  'dispatching.tour.filterRequests': 'Filter',
+  'dispatching.tour.columns': 'Columns',
+  'dispatching.tour.exportRequests': 'Export',
+  'dispatching.tour.requestsInfo': 'Information',
+  'dispatching.tour.infoCount': '{count} order(s)',
+  'dispatching.tour.infoTotal': 'Total quantity: {volume} L',
   'dispatching.tour.pending': 'To load',
   'dispatching.tour.allLoaded': 'Everything is spread.',
   'dispatching.tour.frozen':

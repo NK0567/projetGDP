@@ -97,7 +97,7 @@ describe('customers and delivery points', () => {
     expect((await send('post', '/planning/customers', base, 'COM001')).status).toBe(403)
     const created = await send('post', '/planning/customers', base)
     expect(created.status).toBe(201)
-    expect(created.data.data).toMatchObject({ no: 'CLI-012', deliveryPointCount: 0 })
+    expect(created.data.data).toMatchObject({ no: 'CLI-016', deliveryPointCount: 0 })
   })
 
   it('place points on a recipient and refuse to drop a customer that has some', async () => {
@@ -126,7 +126,7 @@ describe('customers and delivery points', () => {
       customerNo: 'CLI-001'
     })
     expect(created.data.data).toMatchObject({
-      no: 'DP-015',
+      no: 'DP-020',
       customerName: 'Jumbo Score Tanjombato'
     })
     expect((await send('delete', '/planning/customers/CLI-001')).status).toBe(409)

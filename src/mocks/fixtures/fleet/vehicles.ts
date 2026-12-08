@@ -874,6 +874,163 @@ const SEED: Omit<VehicleRow, keyof typeof seedAudit | 'photoFileNos' | 'productF
     acquisitionDate: '2023-03-01',
     acquisitionCost: 96000000,
     residualValue: 80000000
+  },
+  {
+    fuelType: null,
+    tankCapacityL: null,
+    maxLoadKg: 30000,
+    maxVolumeM3: null,
+    acquisitionMode: 'purchase',
+    acquisitionProviderNo: null,
+    monthlyPayment: null,
+    compartments: [
+      {
+        no: 1,
+        volumeL: 10000,
+        families: ['Carburant'],
+        content: 'one_product',
+        fullFill: false
+      },
+      {
+        no: 2,
+        volumeL: 10000,
+        families: ['Carburant'],
+        content: 'one_product',
+        fullFill: false
+      },
+      {
+        no: 3,
+        volumeL: 10000,
+        families: ['Carburant'],
+        content: 'one_product',
+        fullFill: false
+      }
+    ],
+    outOfService: null,
+    removal: null,
+    plateHistory: [],
+    odometerReadings: [],
+    no: 'VEH-025',
+    plate: 'CT 4205',
+    vin: 'LZGJCT2024004',
+    vehicleTypeNo: 'TANKER',
+    make: 'Schmitz',
+    model: 'Citerne 3 compartiments',
+    category: 'Citerne',
+    homeSiteNo: 'DEP-TNJ',
+    odometerKm: 0,
+    year: 2024,
+    firstRegistrationDate: '2024-02-01',
+    acquisitionDate: '2024-02-01',
+    acquisitionCost: 98000000,
+    residualValue: 82000000
+  },
+  {
+    fuelType: null,
+    tankCapacityL: null,
+    maxLoadKg: 28000,
+    maxVolumeM3: null,
+    acquisitionMode: 'purchase',
+    acquisitionProviderNo: null,
+    monthlyPayment: null,
+    compartments: [
+      {
+        no: 1,
+        volumeL: 8000,
+        families: ['Carburant'],
+        content: 'one_product',
+        fullFill: false
+      },
+      {
+        no: 2,
+        volumeL: 8000,
+        families: ['Carburant'],
+        content: 'one_product',
+        fullFill: false
+      },
+      {
+        no: 3,
+        volumeL: 6000,
+        families: ['Carburant'],
+        content: 'one_product',
+        fullFill: false
+      },
+      {
+        no: 4,
+        volumeL: 6000,
+        families: ['Carburant'],
+        content: 'one_product',
+        fullFill: false
+      }
+    ],
+    outOfService: null,
+    removal: null,
+    plateHistory: [],
+    odometerReadings: [],
+    no: 'VEH-026',
+    plate: 'CT 4206',
+    vin: 'LZGJCT2024005',
+    vehicleTypeNo: 'TANKER',
+    make: 'Schmitz',
+    model: 'Citerne 4 compartiments',
+    category: 'Citerne',
+    homeSiteNo: 'DEP-TNJ',
+    odometerKm: 0,
+    year: 2024,
+    firstRegistrationDate: '2024-02-01',
+    acquisitionDate: '2024-02-01',
+    acquisitionCost: 98000000,
+    residualValue: 82000000
+  },
+  {
+    fuelType: null,
+    tankCapacityL: null,
+    maxLoadKg: 24000,
+    maxVolumeM3: null,
+    acquisitionMode: 'purchase',
+    acquisitionProviderNo: null,
+    monthlyPayment: null,
+    compartments: [
+      {
+        no: 1,
+        volumeL: 10000,
+        families: ['Carburant'],
+        content: 'one_product',
+        fullFill: false
+      },
+      {
+        no: 2,
+        volumeL: 8000,
+        families: ['Carburant'],
+        content: 'one_product',
+        fullFill: false
+      },
+      {
+        no: 3,
+        volumeL: 6000,
+        families: ['Carburant'],
+        content: 'one_product',
+        fullFill: false
+      }
+    ],
+    outOfService: null,
+    removal: null,
+    plateHistory: [],
+    odometerReadings: [],
+    no: 'VEH-027',
+    plate: 'CT 4207',
+    vin: 'LZGJCT2024006',
+    vehicleTypeNo: 'TANKER',
+    make: 'Schmitz',
+    model: 'Citerne 3 compartiments',
+    category: 'Citerne',
+    homeSiteNo: 'DEP-TNJ',
+    odometerKm: 0,
+    year: 2024,
+    firstRegistrationDate: '2024-02-01',
+    acquisitionDate: '2024-02-01',
+    acquisitionCost: 98000000,
+    residualValue: 82000000
   }
 ]
 

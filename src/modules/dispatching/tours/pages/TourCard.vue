@@ -84,9 +84,11 @@ watch(item, (value) => (current.value = value as TourApi | null), { immediate: t
 /* A tour just created has only its basic information: the card opens in edition so that the orders
  * and the trucks can be added right away (« Ajouter une commande », « Ajouter un camion »). */
 watch(
-  () => [item.value?.no, props.showCreateSuccess] as const,
-  async ([no, created]) => {
-    if (!no || !created || props.initialOpenMode === 'view') return
+  // A string key: the tour object is replaced after each plan change, which must not reopen the edition.
+  () => `${item.value?.no ?? ''}|${props.showCreateSuccess ? 1 : 0}`,
+  async (key) => {
+    const [no, created] = key.split('|')
+    if (!no || created !== '1' || props.initialOpenMode === 'view') return
     await nextTick()
     if (!isEditMode.value && canUpdate.value) enterEditMode()
   },

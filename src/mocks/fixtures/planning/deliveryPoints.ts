@@ -188,6 +188,66 @@ const SEED: Omit<DeliveryPointRow, keyof typeof seedAudit>[] = [
     acceptedVehicleTypeNos: ['TANKER'],
     active: true
   },
+  {
+    no: 'DP-015',
+    customerNo: 'CLI-012',
+    name: 'Carrière d’Ankazobe',
+    address: '',
+    city: 'Ankazobe',
+    latitude: -19.0,
+    longitude: 46.7,
+    pumpRequired: true,
+    acceptedVehicleTypeNos: ['TANKER'],
+    active: true
+  },
+  {
+    no: 'DP-016',
+    customerNo: 'CLI-013',
+    name: 'Hôpital régional d’Antsirabe',
+    address: '',
+    city: 'Antsirabe',
+    latitude: -19.87,
+    longitude: 47.03,
+    pumpRequired: false,
+    acceptedVehicleTypeNos: ['TANKER'],
+    active: true
+  },
+  {
+    no: 'DP-017',
+    customerNo: 'CLI-014',
+    name: 'Station Ivato',
+    address: '',
+    city: 'Antananarivo',
+    latitude: -18.8,
+    longitude: 47.48,
+    pumpRequired: false,
+    acceptedVehicleTypeNos: ['TANKER'],
+    active: true
+  },
+  {
+    no: 'DP-018',
+    customerNo: 'CLI-014',
+    name: 'Station Anosibe',
+    address: '',
+    city: 'Antananarivo',
+    latitude: -18.9,
+    longitude: 47.54,
+    pumpRequired: false,
+    acceptedVehicleTypeNos: ['TANKER'],
+    active: true
+  },
+  {
+    no: 'DP-019',
+    customerNo: 'CLI-015',
+    name: 'Silo d’Ambatolampy',
+    address: '',
+    city: 'Ambatolampy',
+    latitude: -19.84,
+    longitude: 46.85,
+    pumpRequired: false,
+    acceptedVehicleTypeNos: ['TANKER'],
+    active: true
+  },
   // The loading depots, taken from the site register of the FMS (TRS07-US02).
   {
     no: 'DPT-001',

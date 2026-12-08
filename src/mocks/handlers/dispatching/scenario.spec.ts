@@ -66,42 +66,44 @@ describe('scénario de test du dispatcheur', () => {
       await run('get', '/dispatching/bons')
     ).items
     const mine = bons.filter((b) => b.tourNo === 'TOU-0001')
-    expect(mine.length).toBe(1)
-    // Le dépôt confirme l'enlèvement d'un bon de tournée.
-    const orderNo = after.vehicles[0]!.orderNo
-    const base = `/planning/transport-orders/${orderNo}/pickup-note`
-    const note = data<{
-      orderStatus: string
-      compartments: {
-        no: number
-        entries: {
-          lineNo: number
-          expectedQuantity: number
-          densityMin: number
-          densityMax: number
-        }[]
-      }[]
-    }>(await run('get', base))
-    expect(note.orderStatus).toBe('confirmed')
-    expect((await run('post', `${base}/send`, { electronic: true })).status).toBe(200)
-    const entries = note.compartments.flatMap((c) =>
-      c.entries.map((e) => ({
-        compartmentNo: c.no,
-        lineNo: e.lineNo,
-        loadedQuantity: e.expectedQuantity,
-        temperatureC: 28,
-        density: (e.densityMin + e.densityMax) / 2,
-        volume15L: Math.round(e.expectedQuantity * 0.98)
-      }))
-    )
+    expect(mine.length).toBeGreaterThanOrEqual(2)
+    // Le dépôt confirme l'enlèvement de chaque bon de tournée.
     const follow = async () =>
       data<{ items: { no: string; followUp: string | null }[] }>(
-        await run('get', '/planning/delivery-requests', undefined, { limit: 100 })
+        await run('get', '/planning/delivery-requests', undefined, { pageSize: 100 })
       ).items.filter((item) => ['DL-2026-0020', 'DL-2026-0021'].includes(item.no))
     expect((await follow()).map((item) => item.followUp)).toEqual(['planned', 'planned'])
-    const done = await run('post', `${base}/confirm`, { documentRef: 'BSL-TEST-01', entries })
-    expect(done.status).toBe(200)
-    // The bon confirmed by the depot closes the delivery: the follow-up reads « Livré ».
+    for (const vehicle of after.vehicles) {
+      if (!vehicle.orderNo) continue
+      const base = `/planning/transport-orders/${vehicle.orderNo}/pickup-note`
+      const note = data<{
+        orderStatus: string
+        compartments: {
+          no: number
+          entries: {
+            lineNo: number
+            expectedQuantity: number
+            densityMin: number
+            densityMax: number
+          }[]
+        }[]
+      }>(await run('get', base))
+      expect(note.orderStatus).toBe('confirmed')
+      expect((await run('post', `${base}/send`, { electronic: true })).status).toBe(200)
+      const entries = note.compartments.flatMap((c) =>
+        c.entries.map((e) => ({
+          compartmentNo: c.no,
+          lineNo: e.lineNo,
+          loadedQuantity: e.expectedQuantity,
+          temperatureC: 28,
+          density: (e.densityMin + e.densityMax) / 2,
+          volume15L: Math.round(e.expectedQuantity * 0.98)
+        }))
+      )
+      const done = await run('post', `${base}/confirm`, { documentRef: 'BSL-TEST-01', entries })
+      expect(done.status).toBe(200)
+    }
+    // Every bon confirmed by the depot closes its deliveries: the follow-up reads « Livré ».
     expect((await follow()).map((item) => item.followUp)).toEqual(['delivered', 'delivered'])
   })
 

@@ -193,9 +193,9 @@ describe('reception', () => {
     // The remainder rides on a child order, taken into the pending transport order of that day
     // with the lines replanned to it (TRS01-US17).
     const { requestNo, orderNo } = remainder.data.data as { requestNo: string; orderNo: string }
-    expect(requestNo).toBe('DL-2026-0033')
+    expect(requestNo).toBe('DL-2026-0057')
     const created = (
-      await call(server, 'get', '/planning/delivery-requests/DL-2026-0033', { as: 'LIV001' })
+      await call(server, 'get', '/planning/delivery-requests/DL-2026-0057', { as: 'LIV001' })
     ).data.data as DeliveryRequestApi
     expect(created).toMatchObject({
       status: 'planned',

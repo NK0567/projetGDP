@@ -32,14 +32,20 @@ export const toursCollection: CollectionDefinition<TourRow> = {
   seed: () => [
     {
       no: 'TOU-0001',
-      description: 'Stations Alarobia, gazole et super',
+      description: 'Grande tournée Analamanga, gazole, super et pétrole',
       depotSiteNo: 'DEP-ALR',
       loadingDate: '2026-09-06',
       validUntil: '2026-09-08',
       region: 'Analamanga',
       status: 'pending',
       validatedAt: null,
-      requestNos: ['DL-2026-0020', 'DL-2026-0021'],
+      requestNos: [
+        'DL-2026-0020',
+        'DL-2026-0021',
+        ...[33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46].map(
+          (index) => `DL-2026-${String(index).padStart(4, '0')}`
+        )
+      ],
       vehicles: [
         {
           vehicleNo: 'VEH-004',
@@ -54,6 +60,20 @@ export const toursCollection: CollectionDefinition<TourRow> = {
           driverNo: 'UCT-015',
           routeTemplateNo: 'TNR-ATS',
           departureTime: '06:30'
+        },
+        {
+          vehicleNo: 'VEH-010',
+          trailerNo: 'VEH-025',
+          driverNo: 'UCT-010',
+          routeTemplateNo: 'TNR-ATS',
+          departureTime: '07:00'
+        },
+        {
+          vehicleNo: 'VEH-003',
+          trailerNo: 'VEH-026',
+          driverNo: 'UCT-011',
+          routeTemplateNo: 'TNR-ATS',
+          departureTime: '07:30'
         }
       ],
       plan: [],

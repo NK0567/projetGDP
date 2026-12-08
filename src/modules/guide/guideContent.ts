@@ -261,10 +261,10 @@ export const ROLE_GUIDES: Record<UserProfileCode, RoleGuide> = {
       ),
       step(
         '/planning/loading',
-        { fr: 'Confirmer l’enlèvement', en: 'Confirm the pickup' },
+        { fr: 'Valider l’enlèvement', en: 'Validate the pickup' },
         {
-          fr: 'Bouton Confirmer l’enlèvement : référence du document du dépôt et quantités chargées.',
-          en: 'Confirm pickup button: depot document reference and loaded quantities.'
+          fr: 'Bouton Valider l’enlèvement : référence du document du dépôt et quantités chargées.',
+          en: 'Validate pickup button: depot document reference and loaded quantities.'
         }
       ),
       step(

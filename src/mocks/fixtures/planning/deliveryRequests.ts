@@ -365,6 +365,150 @@ const SEED: SeedRow[] = [
     transportOrderNo: null,
     origin: 'request',
     deliveryMode: 'consumption'
+  },
+  {
+    ...request('DL-2026-0033', 'CLI-014', 'DP-017', 'PRD-007', 10000, null, '2026-09-06', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0034', 'CLI-014', 'DP-018', 'PRD-006', 8000, null, '2026-09-06', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0035', 'CLI-014', 'DP-017', 'PRD-006', 12000, null, '2026-09-06', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0036', 'CLI-010', 'DP-013', 'PRD-007', 6000, null, '2026-09-06', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0037', 'CLI-010', 'DP-012', 'PRD-008', 4000, null, '2026-09-07', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0038', 'CLI-012', 'DP-015', 'PRD-006', 10000, null, '2026-09-07', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0039', 'CLI-012', 'DP-015', 'PRD-007', 6000, null, '2026-09-07', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0040', 'CLI-014', 'DP-018', 'PRD-007', 8000, null, '2026-09-07', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0041', 'CLI-010', 'DP-011', 'PRD-007', 12000, null, '2026-09-07', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0042', 'CLI-014', 'DP-017', 'PRD-008', 5000, null, '2026-09-07', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0043', 'CLI-010', 'DP-013', 'PRD-006', 10000, null, '2026-09-08', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0044', 'CLI-012', 'DP-015', 'PRD-006', 14000, null, '2026-09-08', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0045', 'CLI-014', 'DP-018', 'PRD-006', 20000, null, '2026-09-08', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0046', 'CLI-010', 'DP-012', 'PRD-007', 8000, null, '2026-09-08', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0047', 'CLI-013', 'DP-016', 'PRD-006', 6000, null, '2026-09-08', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0048', 'CLI-015', 'DP-019', 'PRD-006', 8000, null, '2026-09-08', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0049', 'CLI-013', 'DP-016', 'PRD-008', 3000, null, '2026-09-09', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0050', 'CLI-014', 'DP-017', 'PRD-006', 15000, null, '2026-09-09', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'pickup'
+  },
+  {
+    ...request('DL-2026-0051', 'CLI-014', 'DP-018', 'PRD-007', 10000, null, '2026-09-09', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'pickup'
+  },
+  {
+    ...request('DL-2026-0052', 'CLI-010', 'DP-011', 'PRD-006', 25000, null, '2026-09-09', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'pipeline'
+  },
+  {
+    ...request('DL-2026-0053', 'CLI-015', 'DP-019', 'PRD-006', 12000, null, '2026-09-09', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'pipeline'
+  },
+  {
+    ...request('DL-2026-0054', 'CLI-012', 'DP-015', 'PRD-006', 3000, null, '2026-09-09', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'consumption'
+  },
+  {
+    ...request('DL-2026-0055', 'CLI-010', 'DP-012', 'PRD-007', 5000, null, '2026-09-10', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
+  },
+  {
+    ...request('DL-2026-0056', 'CLI-014', 'DP-017', 'PRD-007', 9000, null, '2026-09-10', ''),
+    transportOrderNo: null,
+    origin: 'request',
+    deliveryMode: 'tour'
   }
 ]
 

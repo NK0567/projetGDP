@@ -99,6 +99,22 @@ const SEED: Seed[] = [
     dueDate: null,
     installedOn: '2024-06-01'
   },
+  {
+    vehicleNo: 'VEH-026',
+    equipmentTypeNo: 'PUMP',
+    serialNumber: 'PMP-2024-0044',
+    state: 'operational' as const,
+    dueDate: null,
+    installedOn: '2024-07-01'
+  },
+  {
+    vehicleNo: 'VEH-027',
+    equipmentTypeNo: 'PUMP',
+    serialNumber: 'PMP-2024-0045',
+    state: 'operational' as const,
+    dueDate: null,
+    installedOn: '2024-07-15'
+  },
   ...Array.from({ length: TRACTOR_COUNT }, (_unused, index) => extraCameras(index + 1)).flat()
 ].map((item, index) => ({ no: `EQ-${String(index + 1).padStart(5, '0')}`, ...item }))
 

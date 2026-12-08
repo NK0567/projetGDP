@@ -26,7 +26,7 @@ type Order = {
 }
 const orders = async () =>
   data<{ items: Order[] }>(
-    await run('get', '/planning/delivery-requests', undefined, { limit: 200 })
+    await run('get', '/planning/delivery-requests', undefined, { pageSize: 100 })
   ).items
 
 describe('une commande carburant livrée en plusieurs fois', () => {

@@ -216,6 +216,7 @@ export default {
   'dispatching.tour.description': 'Description',
   'dispatching.tour.createdBy': 'Créée par',
   'dispatching.tour.reset': 'Initialiser',
+  'dispatching.tour.truckSize': 'Taille des camions',
   'dispatching.tour.save': 'Sauvegarder',
   'dispatching.tour.validateAsk':
     'Êtes-vous sûr de vouloir procéder à la validation de cette tournée ?',
@@ -223,7 +224,8 @@ export default {
   'dispatching.tour.emptyTab': 'Aucune tournée dans cet onglet.',
   'dispatching.tour.leftToLoad': 'Reste à charger : {volume} L',
   'dispatching.tour.pumpRequired': 'pompe requise',
-  'dispatching.tour.left': 'Reste {volume} L',
+  'dispatching.tour.left': 'Reste à charger {volume} L',
+  'dispatching.tour.toLoad': 'À charger {volume} L',
   'dispatching.tour.partialTitle': 'Répartition partielle',
   'dispatching.tour.partialAsk':
     'La commande dépasse la capacité du compartiment. Continuer avec une affectation partielle ?',

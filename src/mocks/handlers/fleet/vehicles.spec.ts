@@ -51,7 +51,7 @@ describe('vehicle creation', () => {
     })
     expect(response.status).toBe(201)
     const created = response.data.data as VehicleApi
-    expect(created).toMatchObject({ no: 'VEH-025', plate: '4031 TBA', vin: 'LZGJTR2024099' })
+    expect(created).toMatchObject({ no: 'VEH-028', plate: '4031 TBA', vin: 'LZGJTR2024099' })
     expect(created.odometerReadings).toHaveLength(1)
   })
 

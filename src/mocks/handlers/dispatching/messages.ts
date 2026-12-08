@@ -21,6 +21,14 @@ export const DISPATCHING_MESSAGES = {
     fr: 'Tournée validée. Passez par les bons pour la modifier.',
     en: 'Tour validated. Use the notes to change it.'
   },
+  tourDispatchedLocked: {
+    fr: 'Tournée dispatchée. Cliquez sur « Revoir le dispatching » pour la modifier.',
+    en: 'Tour dispatched. Click "Review dispatching" to change it.'
+  },
+  tourNotReviewable: {
+    fr: 'Seule une tournée dispatchée peut être revue.',
+    en: 'Only a dispatched tour can be reviewed.'
+  },
   tourNotValidable: {
     fr: 'Validation impossible. {details}',
     en: 'Cannot validate. {details}'

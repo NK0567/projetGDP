@@ -7,6 +7,7 @@ export const tourService = {
   options: tourApi.options,
   validate: tourApi.validate,
   dispatch: tourApi.dispatch,
+  review: tourApi.review,
   propose: tourApi.propose,
   savePlan: (no: string, entries: PlanEntry[], dryRun = false) =>
     tourApi.savePlan(no, entries, dryRun)

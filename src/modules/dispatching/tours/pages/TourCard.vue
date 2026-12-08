@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ListChecks, PackageCheck, Printer, Send } from '@lucide/vue'
+import { ListChecks, PackageCheck, Printer, Send, Undo2 } from '@lucide/vue'
 import { apiErrorMessage } from '@/core/api/apiError'
 import type { CardOpenMode } from '@/composables/cardOpenMode'
 import { useEntityCard } from '@/composables/useEntityCard'
@@ -133,6 +133,20 @@ async function dispatchTour() {
     dispatching.value = false
   }
 }
+/* « Revoir le dispatching » (meeting of 8 December): a dispatched tour cannot be changed; this
+ * button brings it back to « En saisie » so the plan can be edited, then dispatched again. */
+const reviewing = ref(false)
+async function reviewDispatching() {
+  if (!item.value) return
+  reviewing.value = true
+  try {
+    onPlanChanged(await tourService.review(item.value.no))
+  } catch (cause) {
+    saveError.value = apiErrorMessage(cause, t('dispatching.tour.saveError'))
+  } finally {
+    reviewing.value = false
+  }
+}
 const asking = ref(false)
 const validating = ref(false)
 async function validateTour() {
@@ -236,6 +250,16 @@ const printing = ref<'be' | 'bl' | null>(null)
       <button
         v-if="item.status === 'dispatched' && canUpdate"
         type="button"
+        class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium rounded border border-border text-card-foreground hover:bg-accent transition disabled:opacity-50"
+        :disabled="isSaving || reviewing"
+        data-testid="tour-review"
+        @click="reviewDispatching"
+      >
+        <Undo2 class="w-4 h-4" /> {{ t('dispatching.tour.review') }}
+      </button>
+      <button
+        v-if="item.status === 'dispatched' && canUpdate"
+        type="button"
         class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium text-primary-foreground bg-primary rounded hover:opacity-90 transition disabled:opacity-50"
         :disabled="isSaving || !canValidate"
         :title="!canValidate ? t('dispatching.tour.validateHint') : undefined"
@@ -283,6 +307,13 @@ const printing = ref<'be' | 'bl' | null>(null)
           >
             {{ t('dispatching.tour.frozen') }}
           </p>
+          <p
+            v-else-if="item?.status === 'dispatched'"
+            class="mx-6 mt-4 rounded border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
+            data-testid="tour-dispatched-lock"
+          >
+            {{ t('dispatching.tour.dispatchedLock') }}
+          </p>
           <TourForm
             :key="item?.modifiedAt"
             ref="formRef"
@@ -319,7 +350,7 @@ const printing = ref<'be' | 'bl' | null>(null)
     v-if="item"
     :open="planning"
     :tour="item"
-    :editable="canUpdate && !frozen"
+    :editable="canUpdate && item.status === 'entry'"
     :sidebar-items="sidebarItems"
     @select="((planning = false), goTo($event))"
     @close="planning = false"

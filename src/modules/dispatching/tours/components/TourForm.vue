@@ -426,11 +426,19 @@ defineExpose({ ...expose, isComplete })
             :invalid="hasValidationError('depotSiteNo')"
           />
         </BaseFormField>
+        <BaseFormField
+          field="loadingDate"
+          :label="t('dispatching.tour.loadingDate')"
+          :required="isRequired('loadingDate')"
+        >
+          <DateFormInput
+            v-model="draft.loadingDate"
+            :disabled="disabled"
+            :invalid="hasValidationError('loadingDate')"
+          />
+        </BaseFormField>
         <BaseFormField :label="t('dispatching.tour.description')">
           <FormInput v-model="draft.description" :maxlength="120" :disabled="disabled" />
-        </BaseFormField>
-        <BaseFormField :label="t('dispatching.tour.validUntil')">
-          <DateFormInput v-model="draft.validUntil" :disabled="disabled" />
         </BaseFormField>
         <BaseFormField :label="t('dispatching.tour.region')">
           <ReferenceLookup
@@ -443,17 +451,6 @@ defineExpose({ ...expose, isComplete })
         </BaseFormField>
       </div>
       <div class="space-y-3 min-w-0">
-        <BaseFormField
-          field="loadingDate"
-          :label="t('dispatching.tour.loadingDate')"
-          :required="isRequired('loadingDate')"
-        >
-          <DateFormInput
-            v-model="draft.loadingDate"
-            :disabled="disabled"
-            :invalid="hasValidationError('loadingDate')"
-          />
-        </BaseFormField>
         <!-- Filled by the application, never typed: shown greyed. -->
         <BaseFormField :label="t('dispatching.tour.userId')">
           <FormInput
@@ -468,6 +465,9 @@ defineExpose({ ...expose, isComplete })
             class="bg-muted opacity-60"
             disabled
           />
+        </BaseFormField>
+        <BaseFormField :label="t('dispatching.tour.validUntil')">
+          <DateFormInput v-model="draft.validUntil" :disabled="disabled" />
         </BaseFormField>
         <template v-if="totals">
           <BaseFormField :label="t('dispatching.tour.toDeliverL')">

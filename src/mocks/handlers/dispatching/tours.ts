@@ -803,6 +803,12 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
     if (row.status !== 'pending') throw conflict(DISPATCHING_MESSAGES.tourValidated)
     return row
   }
+  /* Once dispatched, the tour is locked: nothing changes until « Revoir le dispatching ». */
+  const unlocked = (no: string) => {
+    const row = editable(no)
+    if (row.dispatched && row.plan.length) throw conflict(DISPATCHING_MESSAGES.tourDispatchedLocked)
+    return row
+  }
 
   registerListAndExport(router, {
     basePath: BASE,
@@ -1004,7 +1010,7 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
 
   /* The header, the orders and the vehicles change while pending; the plan keeps what still fits. */
   router.patch(`${BASE}/:no`, { feature: FEATURE, action: 'update' }, (request) => {
-    const row = editable(routeParam(request, 'no'))
+    const row = unlocked(routeParam(request, 'no'))
     const header = readHeader(db, readBody(request), row.no, toMockLanguage(request.language))
     const plan = row.plan.filter(
       (entry) =>
@@ -1112,8 +1118,19 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
     return ok(preparationApi(db, db.tours.findOrFail(row.no), language))
   })
 
-  router.post(`${BASE}/:no/propose`, { feature: FEATURE, action: 'update' }, (request) => {
+  /* « Revoir le dispatching » (meeting of 8 December): the tour goes back to « En saisie » so the
+   * plan can be changed again; it has to be dispatched anew. */
+  router.post(`${BASE}/:no/review`, { feature: FEATURE, action: 'update' }, (request) => {
     const row = editable(routeParam(request, 'no'))
+    if (!(row.dispatched && row.plan.length)) {
+      throw unprocessable(DISPATCHING_MESSAGES.tourNotReviewable)
+    }
+    db.tours.update(row.no, { dispatched: false, ...stampModified(request) })
+    return ok(preparationApi(db, db.tours.findOrFail(row.no), toMockLanguage(request.language)))
+  })
+
+  router.post(`${BASE}/:no/propose`, { feature: FEATURE, action: 'update' }, (request) => {
+    const row = unlocked(routeParam(request, 'no'))
     // « Proposition auto » only fills the window: nothing is kept until « Sauvegarder ».
     const trial = (request.body as { dryRun?: unknown } | null)?.dryRun === true
     if (trial) {
@@ -1128,7 +1145,7 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
   /* A correction that breaks a rule is refused with the rule; an unfinished plan is saved and
    * the preparation stays pending (TRS01-US22). */
   router.put(`${BASE}/:no/plan`, { feature: FEATURE, action: 'update' }, (request) => {
-    const row = editable(routeParam(request, 'no'))
+    const row = unlocked(routeParam(request, 'no'))
     const plan = readPlan(db, row, readBody(request).entries, toMockLanguage(request.language))
     // A trial (dryRun) is verified like a save, but nothing is kept.
     if (readBody(request).dryRun === true) {

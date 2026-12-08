@@ -110,6 +110,9 @@ describe('scénario de test du dispatcheur', () => {
       await run('get', '/dispatching/tours/TOU-0002')
     )
     const veh = t.vehicles[0]!.vehicleNo
+    // Dispatched: locked until « Revoir le dispatching ».
+    expect((await run('put', '/dispatching/tours/TOU-0002/plan', { entries: [] })).status).toBe(409)
+    expect((await run('post', '/dispatching/tours/TOU-0002/review', {})).status).toBe(200)
     const mix = await run('put', '/dispatching/tours/TOU-0002/plan', {
       entries: [
         {

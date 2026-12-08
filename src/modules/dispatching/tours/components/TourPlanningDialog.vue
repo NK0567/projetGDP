@@ -407,7 +407,7 @@ const frozen = computed(
                   >{{ pending.length }}</span
                 >
               </h3>
-              <p v-if="!pending.length" class="px-3 py-3 text-sm text-success">
+              <p v-if="!pending.length" class="px-3 py-3 text-sm text-muted-foreground">
                 {{ t('dispatching.tour.allLoaded') }}
               </p>
               <ul

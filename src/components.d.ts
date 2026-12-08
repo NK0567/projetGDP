@@ -250,6 +250,8 @@ declare module 'vue' {
     ListDetailsPanel: typeof import('./components/shared/ListDetailsPanel.vue')['default']
     ListPageLayout: typeof import('./components/shared/ListPageLayout.vue')['default']
     ListPageToolbar: typeof import('./components/shared/ListPageToolbar.vue')['default']
+    ListSearch: typeof import('./components/shared/ListSearch.vue')['default']
+    ListTools: typeof import('./components/shared/ListTools.vue')['default']
     LiveMapPage: typeof import('./modules/fleet/live-map/pages/LiveMapPage.vue')['default']
     LiveSituationPill: typeof import('./modules/fleet/live-map/components/LiveSituationPill.vue')['default']
     LoadGauge: typeof import('./modules/planning/transport-orders/components/LoadGauge.vue')['default']

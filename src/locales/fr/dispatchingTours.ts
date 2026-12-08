@@ -214,7 +214,6 @@ export default {
   'dispatching.tour.createdBy': 'Créée par',
   'dispatching.tour.reset': 'Initialiser',
   'dispatching.tour.save': 'Sauvegarder',
-  'dispatching.tour.unsaved': 'Modifications non sauvegardées',
   'dispatching.tour.validateAsk':
     'Êtes-vous sûr de vouloir procéder à la validation de cette tournée ?',
   'dispatching.tour.print': 'Imprimer...',
@@ -231,7 +230,6 @@ export default {
   'dispatching.tour.action.details': 'Détails',
   'dispatching.tour.action.print': 'Bon et impression',
   'dispatching.tour.pendingTitle': 'Commandes en attente de livraison',
-  'dispatching.tour.potentialErrors': 'Potentiels erreurs',
   'dispatching.tour.filterRequests': 'Filtrer',
   'dispatching.tour.columns': 'Colonnes',
   'dispatching.tour.exportRequests': 'Exporter',

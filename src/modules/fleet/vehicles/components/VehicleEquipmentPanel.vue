@@ -183,7 +183,7 @@ watch(() => props.vehicleNo, load)
         />
         <span v-else>{{ text }}</span>
       </template>
-      <template v-if="editable" #actions="{ row }">
+      <template v-if="editable" #leading="{ row }">
         <button
           type="button"
           class="p-1.5 rounded hover:bg-accent"

@@ -145,6 +145,7 @@ export default {
   'common.import.rejected': 'No line refused. | One line refused: | {n} lines refused:',
   'common.import.line': 'Line {line}',
   'common.import.error': 'The import could not be done.',
+  'common.subList.runSearch': 'Run the search',
   'common.subList.search': 'Search the list',
   'common.subList.all': 'all',
   'common.subList.clear': 'Clear',

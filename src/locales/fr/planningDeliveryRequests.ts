@@ -68,6 +68,10 @@ export default {
     'Aucune commande créée. | Une commande créée. | {n} commandes créées.',
   'planning.deliveryRequests.lines.title': 'Lignes de produits',
   'planning.deliveryRequests.lines.count': 'Aucune ligne | {n} ligne | {n} lignes',
+  'planning.deliveryRequests.lines.empty': 'Aucune ligne de produit.',
+  'planning.deliveryRequests.lines.edit': 'Modifier la ligne',
+  'planning.deliveryRequests.lines.dialogHint': 'Choisissez un produit et saisissez une quantité.',
+  'planning.deliveryRequests.lines.infoCount': '{count} ligne(s)',
   'planning.deliveryRequests.lines.add': 'Ajouter une ligne',
   'planning.deliveryRequests.lines.remove': 'Retirer la ligne',
   'planning.deliveryRequests.lines.incomplete':

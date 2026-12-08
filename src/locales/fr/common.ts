@@ -148,6 +148,7 @@ export default {
   'common.import.rejected': 'Aucune ligne refusée. | Une ligne refusée : | {n} lignes refusées :',
   'common.import.line': 'Ligne {line}',
   'common.import.error': "L'import n'a pas pu être effectué.",
+  'common.subList.runSearch': 'Lancer la recherche',
   'common.subList.search': 'Rechercher dans la liste',
   'common.subList.all': 'tous',
   'common.subList.clear': 'Effacer',

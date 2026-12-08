@@ -68,6 +68,10 @@ export default {
     'No request created. | One request created. | {n} requests created.',
   'planning.deliveryRequests.lines.title': 'Product lines',
   'planning.deliveryRequests.lines.count': 'No line | {n} line | {n} lines',
+  'planning.deliveryRequests.lines.empty': 'No product line.',
+  'planning.deliveryRequests.lines.edit': 'Edit the line',
+  'planning.deliveryRequests.lines.dialogHint': 'Choose a product and enter a quantity.',
+  'planning.deliveryRequests.lines.infoCount': '{count} line(s)',
   'planning.deliveryRequests.lines.add': 'Add a line',
   'planning.deliveryRequests.lines.remove': 'Remove the line',
   'planning.deliveryRequests.lines.incomplete':

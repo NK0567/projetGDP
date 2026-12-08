@@ -1,12 +1,16 @@
 <script lang="ts" setup>
-import { computed, ref, useSlots } from 'vue'
+import { computed, ref, useSlots, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TableColumn } from '@/components/shared/SortableTableHeader.vue'
+import ListSearch from '@/components/shared/ListSearch.vue'
+import PaginationBar from '@/components/shared/PaginationBar.vue'
 
 /**
  * A list inside a record, shown like the main lists (same header, sortable columns) and
- * narrowed without leaving the record: a search over what is displayed and, for the columns
- * marked `filter`, a choice among the values present. Long lists inside a record stay usable.
+ * narrowed without leaving the record: a search over what is displayed (started by the magnifier)
+ * and, for the columns marked `filter`, a choice among the values present. From three elements
+ * the search and the pagination appear; a shorter list shows neither. The same component serves the
+ * order lines, the sales orders and the trucks of a tour.
  */
 export interface SubListColumn extends TableColumn {
   /** Offers a choice among the values of this column. */
@@ -21,14 +25,25 @@ const props = withDefaults(
     columns: SubListColumn[]
     rowKey: string | ((row: Row, index: number) => string)
     emptyText: string
-    /** The toolbar appears above this many rows; a short list needs no search. */
+    /** The search and the pagination appear from this many elements (more than two). */
     filterFrom?: number
+    /** Number of elements before any narrowing made outside the list (the default is `rows`). */
+    knownCount?: number
+    /** Columns can be sorted by their header (off for a list whose cells are being typed in). */
+    sortable?: boolean
     /** Rows open something on click (the row-click event is sent). */
     clickable?: boolean
     initialSort?: { key: string; direction: 'ASC' | 'DESC' } | null
     rowClass?: (row: Row) => string
   }>(),
-  { filterFrom: 4, clickable: false, initialSort: null, rowClass: undefined }
+  {
+    filterFrom: 3,
+    knownCount: undefined,
+    sortable: true,
+    clickable: false,
+    initialSort: null,
+    rowClass: undefined
+  }
 )
 const emit = defineEmits<{ 'row-click': [row: Row] }>()
 const slots = useSlots()
@@ -78,6 +93,28 @@ const shown = computed(() => {
   })
 })
 
+const total = computed(() => props.knownCount ?? props.rows.length)
+const searchable = computed(() => total.value >= props.filterFrom)
+
+/* Pages: shown only with the search, so a list of one or two elements is displayed in full. */
+const page = ref(1)
+const limit = ref(5)
+const pageCount = computed(() => Math.max(1, Math.ceil(shown.value.length / limit.value)))
+const paged = computed(() => {
+  const current = Math.min(page.value, pageCount.value)
+  return shown.value.slice((current - 1) * limit.value, current * limit.value)
+})
+function setLimit(value: number) {
+  limit.value = value
+  page.value = 1
+}
+watch([query, choices, sortBy, sortDirection], () => (page.value = 1), { deep: true })
+/** Shows the last page, for a line that has just been added. */
+function showLastPage() {
+  page.value = pageCount.value
+}
+defineExpose({ showLastPage })
+
 const active = computed(
   () => !!query.value || Object.values(choices.value).some((value) => !!value)
 )
@@ -86,7 +123,7 @@ function clear() {
   choices.value = {}
 }
 function onSort(key: string, direction: 'ASC' | 'DESC') {
-  if (key === '__actions' || key === '__leading') return
+  if (!props.sortable || key === '__actions' || key === '__leading') return
   sortBy.value = key
   sortDirection.value = direction
 }
@@ -106,18 +143,9 @@ const cellClass = 'px-2 py-1.5 text-card-foreground min-w-0 text-xs lg:text-sm a
 
 <template>
   <div class="min-w-0">
-    <div
-      v-if="rows.length >= filterFrom || $slots.toolbar"
-      class="flex flex-wrap items-center gap-2 mb-2"
-    >
-      <template v-if="rows.length >= filterFrom">
-        <input
-          v-model="query"
-          type="search"
-          class="h-8 flex-1 min-w-40 max-w-72 px-2.5 text-sm border border-border rounded bg-background outline-none focus:border-primary"
-          :placeholder="t('common.subList.search')"
-          :aria-label="t('common.subList.search')"
-        />
+    <div v-if="searchable || $slots.toolbar" class="flex flex-wrap items-center gap-2 mb-2">
+      <template v-if="searchable">
+        <ListSearch v-model="query" />
         <select
           v-for="column in filterColumns"
           :key="column.sortKey"
@@ -140,9 +168,6 @@ const cellClass = 'px-2 py-1.5 text-card-foreground min-w-0 text-xs lg:text-sm a
         </button>
       </template>
       <span class="ml-auto flex items-center gap-2">
-        <span v-if="rows.length >= filterFrom" class="text-xs text-muted-foreground tabular-nums">
-          {{ t('common.subList.count', { shown: shown.length, total: rows.length }) }}
-        </span>
         <slot name="toolbar" />
       </span>
     </div>
@@ -152,16 +177,17 @@ const cellClass = 'px-2 py-1.5 text-card-foreground min-w-0 text-xs lg:text-sm a
           :columns="headerColumns()"
           :sort-by="sortBy"
           :sort-direction="sortDirection"
+          :sortable="sortable"
           @sort="onSort"
         />
         <tbody class="divide-y divide-border">
           <tr v-if="!shown.length">
             <td :colspan="columnCount()" class="px-3 py-4 text-sm text-muted-foreground">
-              {{ rows.length ? t('common.subList.noMatch') : emptyText }}
+              {{ total ? t('common.subList.noMatch') : emptyText }}
             </td>
           </tr>
           <tr
-            v-for="(row, index) in shown"
+            v-for="(row, index) in paged"
             :key="keyOf(row, index)"
             class="transition-colors"
             :class="[clickable ? 'cursor-pointer hover:bg-accent' : '', rowClass?.(row) ?? '']"
@@ -191,5 +217,15 @@ const cellClass = 'px-2 py-1.5 text-card-foreground min-w-0 text-xs lg:text-sm a
         </tbody>
       </table>
     </div>
+    <PaginationBar
+      v-if="searchable"
+      :page="Math.min(page, pageCount)"
+      :total-pages="pageCount"
+      :total="shown.length"
+      :limit="limit"
+      :page-size-options="[5, 10, 20]"
+      @update:page="page = $event"
+      @update:limit="setLimit"
+    />
   </div>
 </template>

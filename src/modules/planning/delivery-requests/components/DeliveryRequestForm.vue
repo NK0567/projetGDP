@@ -1,15 +1,17 @@
 <script lang="ts" setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { FUEL_DELIVERY_MODES, type FuelDeliveryMode } from '@/modules/dispatching/shared/fuelScope'
 import { useI18n } from 'vue-i18n'
-import { Plus, Trash2 } from '@lucide/vue'
+import { PenLine, Plus, Trash2 } from '@lucide/vue'
 import { useEntityForm, type FormValidationError } from '@/composables/useEntityForm'
 import { useFormValidationUi } from '@/composables/useFormValidationUi'
 import { deliveryPointService } from '@/modules/planning/delivery-points'
 import { customerService } from '@/modules/planning/customers'
-import PaginationBar from '@/components/shared/PaginationBar.vue'
+import type { SubListColumn } from '@/components/shared/RecordSubList.vue'
 import { formatNumber } from '@/utils/format'
+import ListTools from '@/components/shared/ListTools.vue'
+import { useReferenceStore } from '@/stores/referenceStore'
 import { useUserStore } from '@/stores/user'
 import { productService } from '@/modules/planning/products'
 import { usePlanningCircuit } from '@/modules/planning/planning-settings'
@@ -97,7 +99,8 @@ const { draft, isRequired, expose } = useEntityForm({
     freightPayer: 'orderer' as FreightPayer,
     deliveryMode: 'tour' as FuelDeliveryMode,
     comment: '',
-    lines: [emptyLine(1)] as DeliveryRequestLine[],
+    /* A fuel order starts with no line: « Ajouter une ligne » opens the window that fills it. */
+    lines: (isFuelForm ? [] : [emptyLine(1)]) as DeliveryRequestLine[],
     notificationChannel: 'sms' as NotificationChannel,
     confirmationRequired: true,
     preferredSlot: 'any' as DeliverySlot,
@@ -160,29 +163,168 @@ const { hasValidationError } = useFormValidationUi({
   fieldValues: () => ({ ...draft })
 })
 
-function addLine() {
+async function addLine() {
   const next = draft.lines.reduce((max, line) => Math.max(max, line.lineNo), 0) + 1
   draft.lines = [...draft.lines, emptyLine(next)]
+  await nextTick()
+  linesList.value?.showLastPage()
 }
 function removeLine(lineNo: number) {
   draft.lines = draft.lines.filter((line) => line.lineNo !== lineNo)
 }
 
-/* Meeting of 7 December: in the fuel order card the lines are a real table, paginated like every
- * list, and the fields only come back when the order is edited. */
-const tableMode = computed(() => isFuelForm && props.disabled)
 const lineRows = computed(() => (props.initialData.lines ?? []) as DeliveryRequestLineApi[])
-const linePage = ref(1)
-const lineLimit = ref(5)
-const linePages = computed(() => Math.max(1, Math.ceil(lineRows.value.length / lineLimit.value)))
-const pagedLines = computed(() => {
-  const page = Math.min(linePage.value, linePages.value)
-  return lineRows.value.slice((page - 1) * lineLimit.value, page * lineLimit.value)
-})
-function setLineLimit(limit: number) {
-  lineLimit.value = limit
-  linePage.value = 1
+const asLine = (row: unknown) => row as DeliveryRequestLine
+
+/* ---- Transport: the lines are typed in the table itself. Typing in a cell must never move the
+ * row, so no sorting. ---- */
+const lineItems = computed(() => draft.lines as unknown as Record<string, unknown>[])
+const lineColumns = computed<SubListColumn[]>(() => [
+  { sortKey: 'no', field: 'lineNo', label: '#' },
+  {
+    sortKey: 'productNo',
+    label: `${t('planning.deliveryRequests.form.productNo')} *`
+  },
+  { sortKey: 'quantity', label: `${t('planning.deliveryRequests.form.quantity')} *` },
+  { sortKey: 'weightKg', label: `${t('planning.deliveryRequests.form.weightKg')} *` },
+  { sortKey: 'volumeM3', label: t('planning.deliveryRequests.form.volumeM3') }
+])
+
+/* ---- Dispatching (fuel): a read-only table like the sales orders and the trucks of a tour. The
+ * bin is on the first column; « Ajouter une ligne » and the pencil open a window holding the
+ * fields of the line. ---- */
+const referenceStore = useReferenceStore()
+const unitByProduct = new Map<string, string>()
+const unitOf = (productNo: string) =>
+  unitByProduct.get(productNo) ??
+  lineRows.value.find((line) => line.productNo === productNo)?.unit ??
+  ''
+const fuelItems = computed(
+  () =>
+    (props.disabled
+      ? lineRows.value
+      : draft.lines.map((line) => ({
+          ...line,
+          productName: referenceStore.getLabel(productKey, line.productNo),
+          unit: unitOf(line.productNo)
+        }))) as unknown as Record<string, unknown>[]
+)
+const number = (value: unknown) =>
+  value == null || value === '' ? '-' : formatNumber(Number(value))
+const fuelColumns = computed<SubListColumn[]>(() => [
+  {
+    sortKey: 'productNo',
+    field: 'productName',
+    label: t('planning.deliveryRequests.form.productNo')
+  },
+  {
+    sortKey: 'quantity',
+    label: t('planning.deliveryRequests.form.quantity'),
+    align: 'right',
+    formatter: (value, row) =>
+      `${formatNumber(Number(value))} ${(row as { unit?: string }).unit ?? ''}`.trim()
+  },
+  {
+    sortKey: 'weightKg',
+    label: t('planning.deliveryRequests.form.weightKg'),
+    align: 'right',
+    formatter: number
+  },
+  {
+    sortKey: 'volumeM3',
+    label: t('planning.deliveryRequests.form.volumeM3'),
+    align: 'right',
+    formatter: number
+  },
+  ...(withPickup.value
+    ? [
+        {
+          sortKey: 'pickupQuantity',
+          label: t('planning.deliveryRequests.form.pickupQuantity'),
+          align: 'right' as const,
+          formatter: (value: unknown, row: unknown) =>
+            number(value ?? (row as { quantity?: number }).quantity)
+        }
+      ]
+    : [])
+])
+/* Filter, columns, export and information of the list, as for the orders of a tour. */
+const showLineFilter = ref(false)
+const filterLineProduct = ref('')
+const hiddenLineColumns = ref<string[]>([])
+const lineToggleable = computed(() =>
+  fuelColumns.value
+    .filter((column) => !['productNo', 'quantity'].includes(column.sortKey))
+    .map((column) => ({ key: column.sortKey, label: column.label }))
+)
+const toggleLineColumn = (key: string) =>
+  (hiddenLineColumns.value = hiddenLineColumns.value.includes(key)
+    ? hiddenLineColumns.value.filter((item) => item !== key)
+    : [...hiddenLineColumns.value, key])
+const visibleFuelItems = computed(() =>
+  fuelItems.value.filter(
+    (row) =>
+      !filterLineProduct.value.trim() ||
+      String(row.productName ?? '')
+        .toLowerCase()
+        .includes(filterLineProduct.value.trim().toLowerCase())
+  )
+)
+const shownFuelColumns = computed(() =>
+  fuelColumns.value.filter((column) => !hiddenLineColumns.value.includes(column.sortKey))
+)
+const visibleQuantity = computed(() =>
+  visibleFuelItems.value.reduce((sum, row) => sum + (Number(row.quantity) || 0), 0)
+)
+function exportLines() {
+  const head = fuelColumns.value.map((column) => column.label)
+  const rows = visibleFuelItems.value.map((row) => [
+    row.productName,
+    row.quantity,
+    row.weightKg ?? '',
+    row.volumeM3 ?? '',
+    ...(withPickup.value ? [row.pickupQuantity ?? row.quantity] : [])
+  ])
+  const csv = [head, ...rows]
+    .map((line) => line.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(';'))
+    .join('\n')
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }))
+  link.download = `${props.initialData.no ?? 'commande'}-lignes.csv`
+  link.click()
+  URL.revokeObjectURL(link.href)
 }
+const lineDialog = ref(false)
+const lineEditNo = ref<number | null>(null)
+const lineDraft = ref<DeliveryRequestLine>(emptyLine(1))
+function openLine(lineNo: number | null) {
+  lineEditNo.value = lineNo
+  const known = draft.lines.find((line) => line.lineNo === lineNo)
+  lineDraft.value = known
+    ? { ...known }
+    : emptyLine(draft.lines.reduce((max, line) => Math.max(max, line.lineNo), 0) + 1)
+  lineDialog.value = true
+}
+const lineValid = computed(
+  () => !!lineDraft.value.productNo && Number(lineDraft.value.quantity) > 0
+)
+async function saveLine() {
+  const line = { ...lineDraft.value, quantity: Number(lineDraft.value.quantity) }
+  draft.lines =
+    lineEditNo.value === null
+      ? [...draft.lines, line]
+      : draft.lines.map((item) => (item.lineNo === lineEditNo.value ? line : item))
+  lineDialog.value = false
+  await nextTick()
+  if (lineEditNo.value === null) linesList.value?.showLastPage()
+}
+watch(
+  () => `${lineDraft.value.productNo}|${lineDraft.value.quantity}`,
+  () => {
+    if (lineDialog.value) void prefill(lineDraft.value)
+  }
+)
+const linesList = ref<{ showLastPage: () => void } | null>(null)
 
 const totalWeight = computed(() =>
   draft.lines.reduce((sum, line) => sum + (Number(line.weightKg) || 0), 0)
@@ -199,6 +341,7 @@ async function prefill(line: DeliveryRequestLine) {
       const product = await productService.getById(line.productNo)
       unit = { weightKg: product.unitWeightKg, volumeM3: product.unitVolumeM3 }
       unitMeasures.set(line.productNo, unit)
+      if (product.unit) unitByProduct.set(line.productNo, product.unit)
     } catch {
       return
     }
@@ -410,176 +553,215 @@ defineExpose(expose)
           />
         </BaseFormField>
       </div>
-      <div v-if="tableMode" class="xl:col-span-2 min-w-0" data-testid="order-lines">
-        <div class="border border-border rounded overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead>
-              <tr class="bg-muted/40 text-xs text-muted-foreground">
-                <th class="px-3 py-2 text-left font-semibold">
-                  {{ t('planning.deliveryRequests.form.productNo') }}
-                </th>
-                <th class="px-3 py-2 text-right font-semibold">
-                  {{ t('planning.deliveryRequests.form.quantity') }}
-                </th>
-                <th class="px-3 py-2 text-right font-semibold">
-                  {{ t('planning.deliveryRequests.form.weightKg') }}
-                </th>
-                <th class="px-3 py-2 text-right font-semibold">
-                  {{ t('planning.deliveryRequests.form.volumeM3') }}
-                </th>
-                <th v-if="withPickup" class="px-3 py-2 text-right font-semibold">
-                  {{ t('planning.deliveryRequests.form.pickupQuantity') }}
-                </th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-border">
-              <tr v-for="line in pagedLines" :key="line.lineNo">
-                <td class="px-3 py-2">{{ line.productName }}</td>
-                <td class="px-3 py-2 text-right tabular-nums">
-                  {{ formatNumber(line.quantity) }} {{ line.unit }}
-                </td>
-                <td class="px-3 py-2 text-right tabular-nums">
-                  {{ line.weightKg == null ? '-' : formatNumber(line.weightKg) }}
-                </td>
-                <td class="px-3 py-2 text-right tabular-nums">
-                  {{ line.volumeM3 == null ? '-' : formatNumber(line.volumeM3) }}
-                </td>
-                <td v-if="withPickup" class="px-3 py-2 text-right tabular-nums">
-                  {{ formatNumber(line.pickupQuantity ?? line.quantity) }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <PaginationBar
-          :page="linePage"
-          :total-pages="linePages"
-          :total="lineRows.length"
-          :limit="lineLimit"
-          :page-size-options="[5, 10, 20]"
-          @update:page="linePage = $event"
-          @update:limit="setLineLimit"
-        />
-      </div>
-      <div v-else class="xl:col-span-2 min-w-0" data-field="lines">
-        <div v-if="!disabled" class="mb-2 flex justify-end">
-          <button
-            type="button"
-            class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-card-foreground hover:bg-accent border border-border rounded transition"
-            data-testid="line-add"
-            @click="addLine"
-          >
-            <Plus class="w-4 h-4 text-primary" />
-            {{ t('planning.deliveryRequests.lines.add') }}
-          </button>
-        </div>
-        <div
-          class="border rounded overflow-x-auto"
-          :class="hasValidationError('lines') ? 'border-destructive' : 'border-border'"
+      <div
+        v-if="!isFuelForm"
+        class="xl:col-span-2 min-w-0 rounded"
+        :class="hasValidationError('lines') ? 'ring-1 ring-destructive' : ''"
+        data-field="lines"
+      >
+        <RecordSubList
+          ref="linesList"
+          :rows="lineItems"
+          :columns="lineColumns"
+          row-key="lineNo"
+          :sortable="false"
+          :empty-text="t('planning.deliveryRequests.lines.empty')"
         >
-          <table class="w-full text-sm">
-            <thead>
-              <tr class="bg-muted/40 text-xs text-muted-foreground">
-                <th class="px-3 py-2 w-10 text-right font-semibold">#</th>
-                <th class="px-3 py-2 text-left font-semibold">
-                  {{ t('planning.deliveryRequests.form.productNo') }} *
-                </th>
-                <th class="px-3 py-2 text-right font-semibold w-36">
-                  {{ t('planning.deliveryRequests.form.quantity') }} *
-                </th>
-                <th class="px-3 py-2 text-right font-semibold w-32">
-                  {{ t('planning.deliveryRequests.form.weightKg') }}{{ isFuelForm ? '' : ' *' }}
-                </th>
-                <th class="px-3 py-2 text-right font-semibold w-32">
-                  {{ t('planning.deliveryRequests.form.volumeM3') }}
-                </th>
-                <th v-if="withPickup" class="px-3 py-2 text-right font-semibold w-36">
-                  {{ t('planning.deliveryRequests.form.pickupQuantity') }}
-                </th>
-                <th v-if="!disabled" class="w-10" />
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="(line, index) in draft.lines"
-                :key="line.lineNo"
-                class="border-t border-border align-top"
-              >
-                <td class="px-3 py-3 text-right tabular-nums text-muted-foreground">
-                  {{ index + 1 }}
-                </td>
-                <td class="px-2 py-1.5 min-w-56">
-                  <ReferenceLookup
-                    v-model="line.productNo"
-                    :reference-key="productKey"
-                    :modal-title="t('planning.deliveryRequests.form.productNo')"
-                    detail-path="/planning/products"
-                    :disabled="disabled"
-                    :invalid="hasValidationError('lines') && !line.productNo"
-                  />
-                </td>
-                <td class="px-2 py-1.5">
-                  <FormInput
-                    v-model="line.quantity"
-                    type="number"
-                    :min="0.001"
-                    :max="1000000000"
-                    :disabled="disabled"
-                    :invalid="hasValidationError('lines') && !(Number(line.quantity) > 0)"
-                  />
-                </td>
-                <td class="px-2 py-1.5">
-                  <FormInput
-                    v-model="line.weightKg"
-                    type="number"
-                    :min="0"
-                    :max="1000000"
-                    :disabled="disabled"
-                    :invalid="
-                      hasValidationError('lines') && !isFuelForm && !(Number(line.weightKg) > 0)
-                    "
-                  />
-                </td>
-                <td class="px-2 py-1.5">
-                  <FormInput
-                    v-model="line.volumeM3"
-                    type="number"
-                    :min="0"
-                    :max="10000"
-                    :disabled="disabled"
-                  />
-                </td>
-                <td v-if="withPickup" class="px-2 py-1.5">
-                  <FormInput
-                    :model-value="line.pickupQuantity ?? line.quantity"
-                    type="number"
-                    :min="0"
-                    :max="Number(line.quantity) || undefined"
-                    :disabled="disabled"
-                    data-testid="line-pickup-quantity"
-                    @update:model-value="
-                      line.pickupQuantity = $event === '' ? null : Number($event)
-                    "
-                  />
-                </td>
-                <td v-if="!disabled" class="px-1 py-1.5 text-center">
-                  <button
-                    v-if="draft.lines.length > 1"
-                    type="button"
-                    class="cursor-pointer p-2 rounded text-destructive hover:bg-destructive/10"
-                    :aria-label="t('planning.deliveryRequests.lines.remove')"
-                    :title="t('planning.deliveryRequests.lines.remove')"
-                    @click="removeLine(line.lineNo)"
-                  >
-                    <Trash2 class="w-4 h-4" />
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <template v-if="!disabled" #toolbar>
+            <button
+              type="button"
+              class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-card-foreground hover:bg-accent border border-border rounded transition"
+              data-testid="line-add"
+              @click="addLine"
+            >
+              <Plus class="w-4 h-4 text-primary" />
+              {{ t('planning.deliveryRequests.lines.add') }}
+            </button>
+          </template>
+          <template #cell-no="{ row }">
+            <span class="block py-1.5 tabular-nums text-muted-foreground">
+              {{ draft.lines.indexOf(asLine(row)) + 1 }}
+            </span>
+          </template>
+          <template #cell-productNo="{ row }">
+            <div class="min-w-56">
+              <ReferenceLookup
+                v-model="asLine(row).productNo"
+                :reference-key="productKey"
+                :modal-title="t('planning.deliveryRequests.form.productNo')"
+                detail-path="/planning/products"
+                :disabled="disabled"
+                :invalid="hasValidationError('lines') && !asLine(row).productNo"
+              />
+            </div>
+          </template>
+          <template #cell-quantity="{ row }">
+            <FormInput
+              v-model="asLine(row).quantity"
+              type="number"
+              :min="0.001"
+              :max="1000000000"
+              :disabled="disabled"
+              :invalid="hasValidationError('lines') && !(Number(asLine(row).quantity) > 0)"
+            />
+          </template>
+          <template #cell-weightKg="{ row }">
+            <FormInput
+              v-model="asLine(row).weightKg"
+              type="number"
+              :min="0"
+              :max="1000000"
+              :disabled="disabled"
+              :invalid="
+                hasValidationError('lines') && !isFuelForm && !(Number(asLine(row).weightKg) > 0)
+              "
+            />
+          </template>
+          <template #cell-volumeM3="{ row }">
+            <FormInput
+              v-model="asLine(row).volumeM3"
+              type="number"
+              :min="0"
+              :max="10000"
+              :disabled="disabled"
+            />
+          </template>
+          <!-- The bin on the last column, behind on the right. -->
+          <template v-if="!disabled" #actions="{ row }">
+            <button
+              v-if="draft.lines.length > 1"
+              type="button"
+              class="cursor-pointer p-2 rounded text-destructive hover:bg-destructive/10"
+              :aria-label="t('planning.deliveryRequests.lines.remove')"
+              :title="t('planning.deliveryRequests.lines.remove')"
+              @click="removeLine(asLine(row).lineNo)"
+            >
+              <Trash2 class="w-4 h-4" />
+            </button>
+          </template>
+        </RecordSubList>
+      </div>
+      <div
+        v-else
+        class="xl:col-span-2 min-w-0 rounded"
+        :class="hasValidationError('lines') ? 'ring-1 ring-destructive' : ''"
+        data-testid="order-lines"
+        data-field="lines"
+      >
+        <div v-if="showLineFilter" class="mb-2 grid gap-2 sm:grid-cols-3">
+          <BaseFormField :label="t('planning.deliveryRequests.form.productNo')">
+            <FormInput v-model="filterLineProduct" />
+          </BaseFormField>
         </div>
+        <RecordSubList
+          ref="linesList"
+          :rows="visibleFuelItems"
+          :columns="shownFuelColumns"
+          :known-count="fuelItems.length"
+          row-key="lineNo"
+          :empty-text="t('planning.deliveryRequests.lines.empty')"
+        >
+          <template #toolbar>
+            <ListTools
+              v-model:filter-open="showLineFilter"
+              :columns="lineToggleable"
+              :hidden="hiddenLineColumns"
+              :info-lines="[
+                t('planning.deliveryRequests.lines.infoCount', { count: visibleFuelItems.length }),
+                t('dispatching.tour.infoTotal', { volume: formatNumber(visibleQuantity) })
+              ]"
+              :can-export="!!visibleFuelItems.length"
+              testid-prefix="order-lines"
+              @toggle-column="toggleLineColumn"
+              @export="exportLines"
+            >
+              <template #add>
+                <button
+                  v-if="!disabled"
+                  type="button"
+                  class="ml-1 cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-card-foreground hover:bg-accent border border-border rounded transition"
+                  data-testid="line-add"
+                  @click="openLine(null)"
+                >
+                  <Plus class="w-4 h-4 text-primary" />
+                  {{ t('planning.deliveryRequests.lines.add') }}
+                </button>
+              </template>
+            </ListTools>
+          </template>
+          <!-- The pencil, then the bin, on the first column. -->
+          <template v-if="!disabled" #leading="{ row }">
+            <button
+              type="button"
+              class="cursor-pointer p-1.5 text-muted-foreground hover:text-primary"
+              :aria-label="t('common.edit')"
+              :title="t('common.edit')"
+              @click="openLine(asLine(row).lineNo)"
+            >
+              <PenLine class="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              class="cursor-pointer p-1.5 rounded text-destructive hover:bg-destructive/10"
+              :aria-label="t('planning.deliveryRequests.lines.remove')"
+              :title="t('planning.deliveryRequests.lines.remove')"
+              :data-testid="`line-remove-${row.lineNo}`"
+              @click="removeLine(asLine(row).lineNo)"
+            >
+              <Trash2 class="w-4 h-4" />
+            </button>
+          </template>
+        </RecordSubList>
       </div>
     </FormSection>
+
+    <ConfirmDialog
+      v-if="isFuelForm"
+      :open="lineDialog"
+      :title="
+        lineEditNo === null
+          ? t('planning.deliveryRequests.lines.add')
+          : t('planning.deliveryRequests.lines.edit')
+      "
+      :confirm-label="t('common.confirm')"
+      :confirm-disabled="!lineValid"
+      :confirm-disabled-hint="t('planning.deliveryRequests.lines.dialogHint')"
+      panel-class="max-w-lg"
+      @confirm="saveLine"
+      @cancel="lineDialog = false"
+    >
+      <div class="space-y-3">
+        <BaseFormField :label="t('planning.deliveryRequests.form.productNo')" required>
+          <ReferenceLookup
+            v-model="lineDraft.productNo"
+            :reference-key="productKey"
+            :modal-title="t('planning.deliveryRequests.form.productNo')"
+            detail-path="/planning/products"
+          />
+        </BaseFormField>
+        <BaseFormField :label="t('planning.deliveryRequests.form.quantity')" required>
+          <FormInput v-model="lineDraft.quantity" type="number" :min="0.001" :max="1000000000" />
+        </BaseFormField>
+        <BaseFormField :label="t('planning.deliveryRequests.form.weightKg')">
+          <FormInput v-model="lineDraft.weightKg" type="number" :min="0" :max="1000000" />
+        </BaseFormField>
+        <BaseFormField :label="t('planning.deliveryRequests.form.volumeM3')">
+          <FormInput v-model="lineDraft.volumeM3" type="number" :min="0" :max="10000" />
+        </BaseFormField>
+        <BaseFormField
+          v-if="withPickup"
+          :label="t('planning.deliveryRequests.form.pickupQuantity')"
+        >
+          <FormInput
+            :model-value="lineDraft.pickupQuantity ?? lineDraft.quantity"
+            type="number"
+            :min="0"
+            :max="Number(lineDraft.quantity) || undefined"
+            @update:model-value="lineDraft.pickupQuantity = $event === '' ? null : Number($event)"
+          />
+        </BaseFormField>
+      </div>
+    </ConfirmDialog>
 
     <FormSection
       v-model:open="expandedSections.preferences"

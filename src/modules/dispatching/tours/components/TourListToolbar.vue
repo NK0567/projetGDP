@@ -4,9 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { Download, Funnel, Info, LayoutList } from '@lucide/vue'
 
 /**
- * The corner of a list inside the tour card, as in the reference design: a classic search input on
- * the left; filter, columns, export and information on the right, then the add button of the list
- * (slot). The same one serves the orders and the trucks.
+ * The tools of a list inside the tour card, as in the reference design: filter, columns, export and
+ * information, then the add button of the list (slot). It sits in the toolbar slot of the shared
+ * list, whose own search (with its magnifier) is on the left. The same one serves the orders and
+ * the trucks.
  */
 defineProps<{
   filterOpen: boolean
@@ -16,7 +17,6 @@ defineProps<{
   canExport: boolean
   testidPrefix: string
 }>()
-const search = defineModel<string>('search', { default: '' })
 const emit = defineEmits<{
   'update:filterOpen': [open: boolean]
   toggleColumn: [key: string]
@@ -32,14 +32,7 @@ const iconButton =
 
 <template>
   <div class="flex flex-wrap items-center gap-2">
-    <input
-      v-model="search"
-      type="search"
-      class="w-full max-w-xs rounded border border-border bg-card px-3 py-1.5 text-sm"
-      :placeholder="t('common.search')"
-      :data-testid="`${testidPrefix}-search`"
-    />
-    <div class="relative ml-auto flex items-center gap-1">
+    <div class="relative flex items-center gap-1">
       <button
         type="button"
         :class="[iconButton, filterOpen ? 'bg-accent text-primary' : '']"

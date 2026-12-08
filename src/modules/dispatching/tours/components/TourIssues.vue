@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { TriangleAlert } from '@lucide/vue'
 import type { TourCheck } from '../types/tour.types'
 
@@ -11,7 +10,6 @@ import type { TourCheck } from '../types/tour.types'
  */
 const props = defineProps<{ checks?: TourCheck[]; messages?: string[] }>()
 
-const { t } = useI18n()
 const NOT_A_FAULT = ['allPlaced', 'capacity']
 const reasons = computed(() =>
   props.messages
@@ -27,9 +25,8 @@ const reasons = computed(() =>
     role="alert"
     data-testid="tour-issues"
   >
-    <p class="flex items-center gap-1.5 font-medium">
-      <TriangleAlert class="h-3.5 w-3.5 shrink-0" /> {{ t('dispatching.tour.potentialErrors') }}
+    <p v-for="reason in reasons" :key="reason.code" class="flex items-start gap-1.5">
+      <TriangleAlert class="mt-px h-3.5 w-3.5 shrink-0" /> {{ reason.detail }}
     </p>
-    <p v-for="reason in reasons" :key="reason.code" class="pl-5">{{ reason.detail }}</p>
   </div>
 </template>

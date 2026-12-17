@@ -52,6 +52,42 @@ function setSize(size: TruckSize) {
 const sizeColumns = computed(
   () => sizes.find((x) => x.key === truckSize.value)?.columns ?? 'grid-cols-1'
 )
+// What a compartment card shows according to the size: the smaller the truck, the fewer the lines,
+// always the most important ones (product, loaded volume), centred and never overlapping.
+const density = computed(() => {
+  if (truckSize.value === 'S')
+    return {
+      head: 'text-[clamp(5.5px,1.3cqw,16px)]',
+      icon: 'h-[6px] w-[6px]',
+      main: 'text-[clamp(5.5px,1.34cqw,16px)]',
+      small: 'text-[clamp(5px,0.97cqw,12px)]',
+      volume: 'text-[clamp(6px,1.2cqw,14px)]',
+      pad: 'px-[2px] pb-[5px] pt-[2px]',
+      button: 'h-[8px] w-[8px]',
+      full: false
+    }
+  if (truckSize.value === 'M')
+    return {
+      head: 'text-[clamp(8px,1.35cqw,16px)]',
+      icon: 'h-2.5 w-2.5',
+      main: 'text-[clamp(8px,1.34cqw,16px)]',
+      small: 'text-[clamp(6.5px,0.97cqw,12px)]',
+      volume: 'text-[clamp(7px,1.2cqw,14px)]',
+      pad: 'px-[4px] pb-[7px] pt-[3px]',
+      button: 'h-3.5 w-3.5',
+      full: true
+    }
+  return {
+    head: 'text-[clamp(9px,1.35cqw,16px)]',
+    icon: 'h-[1.6cqw] min-h-3 w-[1.6cqw] min-w-3',
+    main: 'text-[clamp(9px,1.34cqw,16px)]',
+    small: 'text-[clamp(7px,0.97cqw,12px)]',
+    volume: 'text-[clamp(8px,1.2cqw,14px)]',
+    pad: 'px-[7px] pb-2.5 pt-[6px]',
+    button: 'h-[2.1cqw] min-h-4 w-[2.1cqw] min-w-4',
+    full: true
+  }
+})
 const error = ref<string | null>(null)
 
 function load(tour: TourApi) {
@@ -547,26 +583,27 @@ const frozen = computed(
                         right: 6.9%;
                         top: 11%;
                         height: 47.9%;
-                        padding: 1.7% 0.7% 0 1.6%;
+                        padding: 1.7% 1.6% 0 1.6%;
                       "
                     >
                       <h3
-                        class="flex items-center gap-2 text-[clamp(9px,1.35cqw,16px)] leading-none text-[#2e3648]"
+                        class="flex min-w-0 items-center gap-1.5 whitespace-nowrap leading-none text-[#2e3648]"
+                        :class="density.head"
                       >
-                        <Truck class="h-[1.6cqw] min-h-3 w-[1.6cqw] min-w-3 shrink-0" />
-                        <span class="font-semibold">
+                        <Truck class="shrink-0" :class="density.icon" />
+                        <span class="shrink-0 font-semibold">
                           {{ vehicle.plate
                           }}<template v-if="vehicle.trailerPlate">
                             &bull; {{ vehicle.trailerPlate }}</template
                           >
                         </span>
                         <span
-                          v-if="vehicle.capacityL"
-                          class="text-[clamp(7px,1cqw,12px)] text-[#7b8794]"
+                          v-if="vehicle.capacityL && density.full"
+                          class="shrink-0 text-[0.75em] text-[#7b8794]"
                           >{{ formatNumber(vehicle.capacityL) }} L</span
                         >
-                        <User class="ml-1 h-[1.6cqw] min-h-3 w-[1.6cqw] min-w-3 shrink-0" />
-                        <span class="font-medium">{{
+                        <User class="ml-1 shrink-0" :class="density.icon" />
+                        <span class="min-w-0 truncate font-medium">{{
                           vehicle.driverName || t('dispatching.tour.noDriver')
                         }}</span>
                       </h3>
@@ -574,8 +611,10 @@ const frozen = computed(
                         <div
                           v-for="compartment in vehicle.compartments"
                           :key="compartment.no"
-                          class="relative flex aspect-[2.04/1] flex-col justify-between overflow-visible rounded-[3px] px-[7px] pb-2.5 pt-[6px] text-[clamp(9px,1.34cqw,16px)] leading-tight shadow-[0_0_0_1px_rgba(0,0,0,0.04)]"
+                          class="relative flex aspect-[2.04/1] flex-col items-center justify-center gap-[1px] overflow-visible rounded-[3px] text-center leading-tight shadow-[0_0_0_1px_rgba(0,0,0,0.04)]"
                           :class="[
+                            density.pad,
+                            density.main,
                             truckSize === 'XL' ? 'min-h-[4.4rem]' : 'min-h-0',
                             blocked(vehicle, compartment)
                               ? 'bg-[#d7dfea] cursor-not-allowed'
@@ -590,22 +629,22 @@ const frozen = computed(
                           @dragleave="over = null"
                           @drop="onDrop($event, vehicle, compartment)"
                         >
-                          <!-- Product on top, the order (link) and the customer under it, the minus
-                             icon empties the compartment (meeting of 7 December). -->
-                          <span
-                            v-if="heldLine(vehicle, compartment)"
-                            class="flex items-start justify-between gap-1"
-                          >
+                          <!-- Centred content. Product, then the order and the customer, then the loaded
+                             volume; a small truck keeps the product and the volume only. The minus icon
+                             empties the compartment (meeting of 7 December). -->
+                          <template v-if="heldLine(vehicle, compartment)">
                             <span
-                              class="truncate font-medium text-[#2e3648]"
+                              class="max-w-full truncate font-medium text-[#2e3648]"
+                              :class="density.full ? 'px-4' : ''"
                               :title="`${heldLine(vehicle, compartment)?.productName} · C${compartment.no}`"
                             >
                               {{ heldLine(vehicle, compartment)?.productName }}
                             </span>
                             <button
-                              v-if="editable && !frozen"
+                              v-if="editable && !frozen && density.full"
                               type="button"
-                              class="inline-flex h-[2.1cqw] min-h-4 w-[2.1cqw] min-w-4 shrink-0 items-center justify-center rounded-full border border-[#7c8592]/70 text-[#7c8592] hover:bg-accent disabled:opacity-40"
+                              class="absolute right-[3px] top-[3px] inline-flex shrink-0 items-center justify-center rounded-full border border-[#7c8592]/70 text-[#7c8592] hover:bg-accent disabled:opacity-40"
+                              :class="density.button"
                               :disabled="busy"
                               :title="t('dispatching.tour.emptyAction')"
                               :aria-label="t('dispatching.tour.emptyAction')"
@@ -614,20 +653,21 @@ const frozen = computed(
                             >
                               <Minus class="h-[55%] w-[55%]" />
                             </button>
-                          </span>
+                            <span
+                              v-if="density.full"
+                              class="max-w-full truncate text-[#6b7585]"
+                              :class="density.small"
+                              :title="`C${compartment.no} · ${heldLine(vehicle, compartment)?.requestNo} · ${heldLine(vehicle, compartment)?.recipientName}`"
+                            >
+                              <span class="font-medium text-[#1f7a52]">{{
+                                heldLine(vehicle, compartment)?.requestNo
+                              }}</span>
+                              &middot; {{ heldLine(vehicle, compartment)?.recipientName }}
+                            </span>
+                          </template>
                           <span v-else class="font-medium text-[#4a5160]"
                             >C{{ compartment.no }}</span
                           >
-                          <span
-                            v-if="heldLine(vehicle, compartment)"
-                            class="truncate text-[clamp(7px,0.97cqw,12px)] text-[#6b7585]"
-                            :title="`C${compartment.no} · ${heldLine(vehicle, compartment)?.requestNo} · ${heldLine(vehicle, compartment)?.recipientName}`"
-                          >
-                            <span class="font-medium text-[#1f7a52]">{{
-                              heldLine(vehicle, compartment)?.requestNo
-                            }}</span>
-                            &middot; {{ heldLine(vehicle, compartment)?.recipientName }}
-                          </span>
                           <button
                             v-if="
                               !heldLine(vehicle, compartment) ||
@@ -639,7 +679,8 @@ const frozen = computed(
                                 compartment.usedL < compartment.volumeL)
                             "
                             type="button"
-                            class="mx-auto inline-flex h-[2.1cqw] min-h-4 w-[2.1cqw] min-w-4 items-center justify-center rounded-full border border-[#7c8592]/70 text-[#7c8592] hover:bg-accent disabled:opacity-40"
+                            class="inline-flex items-center justify-center rounded-full border border-[#7c8592]/70 text-[#7c8592] hover:bg-accent disabled:opacity-40"
+                            :class="density.button"
                             :disabled="!editable || frozen || busy || blocked(vehicle, compartment)"
                             :title="t('dispatching.tour.emptyLabel')"
                             :aria-label="t('dispatching.tour.product')"
@@ -648,27 +689,27 @@ const frozen = computed(
                           >
                             <Plus class="h-[55%] w-[55%]" />
                           </button>
-                          <span class="flex justify-end tabular-nums">
-                            <span
-                              class="text-[clamp(7px,0.97cqw,12px)]"
-                              :class="
-                                compartment.volumeL !== null &&
-                                compartment.usedL > 0 &&
-                                compartment.usedL < compartment.volumeL
-                                  ? 'text-destructive'
-                                  : 'text-[#2e3648]'
-                              "
+                          <span
+                            v-if="heldLine(vehicle, compartment) || density.full"
+                            class="max-w-full truncate tabular-nums"
+                            :class="[
+                              density.volume,
+                              compartment.volumeL !== null &&
+                              compartment.usedL > 0 &&
+                              compartment.usedL < compartment.volumeL
+                                ? 'text-destructive'
+                                : 'text-[#2e3648]'
+                            ]"
+                          >
+                            <span class="font-semibold"
+                              >{{ formatNumber(compartment.usedL) }} L</span
                             >
-                              <span class="text-[clamp(8px,1.2cqw,14px)] font-semibold"
-                                >{{ formatNumber(compartment.usedL) }} L</span
-                              >
-                              <span class="text-[#98a2b0]">
-                                /{{
-                                  compartment.volumeL !== null
-                                    ? `${formatNumber(compartment.volumeL)} L`
-                                    : t('dispatching.tour.noCapacity')
-                                }}
-                              </span>
+                            <span v-if="density.full" class="text-[#98a2b0]">
+                              /{{
+                                compartment.volumeL !== null
+                                  ? `${formatNumber(compartment.volumeL)} L`
+                                  : t('dispatching.tour.noCapacity')
+                              }}
                             </span>
                           </span>
                           <span

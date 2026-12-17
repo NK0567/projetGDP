@@ -87,10 +87,7 @@ const over = computed(() => gauges.value.some((gauge) => fillTone(gauge.percent)
         {{ t('planning.transportOrders.gauge.unknown') }}
       </p>
     </div>
-    <p
-      v-if="over"
-      class="flex items-start gap-2 rounded border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm"
-    >
+    <p v-if="over" class="flex items-start gap-2 text-sm text-destructive">
       <AlertTriangle class="w-4 h-4 mt-0.5 text-destructive shrink-0" />
       {{ t('planning.transportOrders.gauge.over') }}
     </p>

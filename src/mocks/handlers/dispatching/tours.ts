@@ -11,18 +11,18 @@ import type {
   TourOptionsApi,
   TourVehicleApi,
   TourVehicleInput,
-  TourCheck
+  TourCheck,
+  TourEventApi
 } from '@/modules/dispatching/tours/types/tour.types'
-import { forbiddenTogether } from '@/modules/planning/product-compatibilities/domain/productCompatibility'
 import { pointIssue } from '@/modules/planning/transport-orders/domain/transportOrder'
 import { todayIso } from '@/utils/date'
 import type { MockDatabase } from '../../db/database'
 import { nextNo } from '../../db/numbering'
-import type { TourRow } from '../../fixtures/dispatching/tours'
+import type { TourEventRow, TourRow } from '../../fixtures/dispatching/tours'
 import { readBody, routeParam, stampCreated, stampModified } from '../../http/crudResource'
 import { conflict, unprocessable } from '../../http/errors'
 import { invalidField, readDate, readNumber, readString, readStringList } from '../../http/input'
-import { sessionUser } from '../../http/types'
+import { sessionUser, type MockRequest } from '../../http/types'
 import { ok } from '../../http/responses'
 import type { MockRouter } from '../../http/router'
 import { localize, toMockLanguage, type MockLanguage } from '../../i18n'
@@ -202,20 +202,8 @@ function brokenRule(
       })
     }
   }
-  const products = [
-    ...new Set(
-      mine.map((entry) => lines.get(lineKey(entry.requestNo, entry.requestLineNo))!.productNo)
-    )
-  ]
-  const [rule] = forbiddenTogether(db.productCompatibilities.all(), products)
-  if (rule) {
-    const name = (no: string) => db.products.find(no)?.name ?? no
-    return say(DISPATCHING_MESSAGES.tourIncompatible, {
-      productA: name(rule.productANo),
-      productB: name(rule.productBNo),
-      plate
-    })
-  }
+  /* Planning is only a simulation: nothing is loaded yet, so there is no cleaning or product
+   * succession to check here (meeting of 14 December). */
   const served = serving(db, vehicle.vehicleNo, vehicle.trailerNo)
   const points = [
     ...new Set(
@@ -274,22 +262,6 @@ function issuesOf(db: MockDatabase, row: TourRow, lines: ReqLine[]): TourIssue[]
   for (const { vehicle, compartments } of vehicles) {
     const plate = plateOf(db, vehicle.trailerNo) || plateOf(db, vehicle.vehicleNo)
     const mine = row.plan.filter((entry) => entry.vehicleNo === vehicle.vehicleNo)
-    const products = [
-      ...new Set(
-        mine.map(
-          (entry) => byKey.get(lineKey(entry.requestNo, entry.requestLineNo))?.productNo ?? ''
-        )
-      )
-    ]
-    for (const rule of forbiddenTogether(db.productCompatibilities.all(), products)) {
-      const name = (no: string) => db.products.find(no)?.name ?? no
-      issues.push({
-        code: 'incompatible',
-        plate,
-        productA: name(rule.productANo),
-        productB: name(rule.productBNo)
-      })
-    }
     for (const compartment of compartments) {
       const held = mine.filter((entry) => entry.compartmentNo === compartment.no)
       const used = held
@@ -378,10 +350,6 @@ function issueLabel(language: MockLanguage, issue: TourIssue): string {
       return fr
         ? `Quantité supérieure à la capacité (${issue.quantityL} L pour ${issue.capacityL} L).`
         : `Quantity above capacity (${issue.quantityL} L for ${issue.capacityL} L).`
-    case 'incompatible':
-      return fr
-        ? `${issue.productA} et ${issue.productB} incompatibles sur ${issue.plate}.`
-        : `${issue.productA} and ${issue.productB} incompatible on ${issue.plate}.`
     case 'compartmentRule':
       if (issue.rule === 'oneCustomer') {
         return fr
@@ -435,13 +403,6 @@ function checksOf(
       'oneCustomer',
       of((i) => i.code === 'compartmentRule' && i.rule === 'oneCustomer'),
       fr ? 'Un seul client par compartiment.' : 'One customer per compartment.'
-    ),
-    line(
-      'compatibility',
-      of((i) => i.code === 'incompatible'),
-      fr
-        ? 'Les produits chargés ensemble sont compatibles.'
-        : 'Products loaded together are compatible.'
     ),
     line(
       'capacity',
@@ -522,8 +483,11 @@ export function preparationApi(
     requestLines: lines.map((line) => ({
       requestNo: line.requestNo,
       requestLineNo: line.requestLineNo,
+      ordererNo: line.customerNo,
       recipientName: line.recipientName,
+      deliveryPointNo: line.deliveryPointNo,
       deliveryPointName: line.deliveryPointName,
+      region: requestPlace(db, line.deliveryPointNo).regions[0] ?? '',
       desiredDate: line.desiredDate,
       productNo: line.productNo,
       productName: line.productName,
@@ -544,12 +508,83 @@ export function preparationApi(
     },
     issues: issues.map((issue) => ({ ...issue, detail: issueLabel(language, issue) })),
     checks: checksOf(language, issues, row, vehicles),
+    events: eventsApi(row, language),
     createdAt: row.createdAt,
     createdBy: row.createdBy,
     modifiedAt: row.modifiedAt,
     modifiedBy: row.modifiedBy
   }
 }
+
+/** The history of a tour. A tour created before the history existed shows its creation from its audit fields. */
+function eventsApi(row: TourRow, language: MockLanguage): TourEventApi[] {
+  const fr = language === 'fr'
+  const recorded = row.events ?? []
+  const all: TourEventRow[] = recorded.some((event) => event.kind === 'created')
+    ? recorded
+    : [{ at: row.createdAt, by: row.createdBy, kind: 'created' }, ...recorded]
+  return all.map((event) => {
+    const place = `${fr ? 'Compartiment' : 'Compartment'} ${event.compartmentNo} ${fr ? 'de' : 'of'} ${event.plate}`
+    const detail =
+      event.kind === 'loaded'
+        ? `${place} : ${event.content}`
+        : event.kind === 'emptied'
+          ? `${place} ${fr ? 'vidé' : 'emptied'}`
+          : ''
+    return { at: event.at, by: event.by, kind: event.kind, detail }
+  })
+}
+
+/** What a save changed on the plan, compartment by compartment: who loaded which compartment. */
+function planEvents(
+  db: MockDatabase,
+  row: TourRow,
+  plan: PlanEntry[],
+  request: MockRequest
+): TourEventRow[] {
+  const lines = requestLinesOf(db, row.requestNos, row.no)
+  const nameOf = (entry: PlanEntry) =>
+    lines.find(
+      (line) => line.requestNo === entry.requestNo && line.requestLineNo === entry.requestLineNo
+    )?.productName ?? entry.requestNo
+  const contentOf = (entries: PlanEntry[], vehicleNo: string, compartmentNo: number) => {
+    const byProduct = new Map<string, number>()
+    for (const entry of entries) {
+      if (entry.vehicleNo !== vehicleNo || entry.compartmentNo !== compartmentNo) continue
+      byProduct.set(nameOf(entry), (byProduct.get(nameOf(entry)) ?? 0) + entry.quantity)
+    }
+    return [...byProduct].map(([name, quantity]) => `${name} ${quantity} L`).join(', ')
+  }
+  const places = new Map<string, { vehicleNo: string; compartmentNo: number }>()
+  for (const entry of [...row.plan, ...plan]) {
+    places.set(`${entry.vehicleNo}|${entry.compartmentNo}`, {
+      vehicleNo: entry.vehicleNo,
+      compartmentNo: entry.compartmentNo
+    })
+  }
+  const at = nowIsoDateTime()
+  const by = sessionUser(request).code
+  const events: TourEventRow[] = []
+  for (const { vehicleNo, compartmentNo } of places.values()) {
+    const before = contentOf(row.plan, vehicleNo, compartmentNo)
+    const after = contentOf(plan, vehicleNo, compartmentNo)
+    if (before === after) continue
+    const vehicle = row.vehicles.find((x) => x.vehicleNo === vehicleNo)
+    const plate = plateOf(db, vehicle?.trailerNo ?? null) || plateOf(db, vehicleNo)
+    events.push(
+      after
+        ? { at, by, kind: 'loaded', plate, compartmentNo, content: after }
+        : { at, by, kind: 'emptied', plate, compartmentNo }
+    )
+  }
+  return events
+}
+
+const eventOf = (request: MockRequest, kind: TourEventRow['kind']): TourEventRow => ({
+  at: nowIsoDateTime(),
+  by: sessionUser(request).code,
+  kind
+})
 
 /** A tour only carries fuel: a request is offered when all its products are fuels. */
 function isFuelRequest(db: MockDatabase, requestNo: string): boolean {
@@ -587,6 +622,37 @@ function heldElsewhere(db: MockDatabase, requestNo: string, except: string | nul
     )
 }
 
+/** The vehicles and drivers held by another tour that is not over: a tour holds them until it is confirmed. */
+function heldByOtherTours(db: MockDatabase, except: string | null) {
+  const vehicles = new Set<string>()
+  const drivers = new Set<string>()
+  for (const row of db.tours.all()) {
+    if (row.no === except || tourStatus(db, row) === 'confirmed') continue
+    for (const vehicle of row.vehicles) {
+      vehicles.add(vehicle.vehicleNo)
+      if (vehicle.trailerNo) vehicles.add(vehicle.trailerNo)
+      if (vehicle.driverNo) drivers.add(vehicle.driverNo)
+    }
+  }
+  return { vehicles, drivers }
+}
+
+/**
+ * The trips of the tours that are over (confirmed): their truck, trailer and driver are free again,
+ * even while the fleet still lists the trip as open.
+ */
+function tripsOfClosedTours(db: MockDatabase): Set<string> {
+  const trips = new Set<string>()
+  for (const row of db.tours.all()) {
+    if (tourStatus(db, row) !== 'confirmed') continue
+    for (const vehicle of row.vehicles) {
+      const order = vehicle.orderNo ? db.transportOrders.find(vehicle.orderNo) : undefined
+      if (order?.tripNo) trips.add(order.tripNo)
+    }
+  }
+  return trips
+}
+
 function readHeader(
   db: MockDatabase,
   body: Record<string, unknown>,
@@ -599,7 +665,8 @@ function readHeader(
   const loadingDate = readDate(body, 'loadingDate', { required: true })!
   const validUntil = readDate(body, 'validUntil')
   if (validUntil && validUntil < loadingDate) throw invalidField('validUntil')
-  const region = readString(body, 'region')
+  // Not typed on the card (GU): the region follows the depot.
+  const region = readString(body, 'region') || (db.sites.find(depotSiteNo)?.region ?? '')
   const description = readString(body, 'description')
   const requestNos = readStringList(body, 'requestNos')
   for (const no of requestNos) {
@@ -610,6 +677,7 @@ function readHeader(
   }
   const raw = Array.isArray(body.vehicles) ? body.vehicles : []
   const vehicles: TourVehicleInput[] = []
+  const taken = heldByOtherTours(db, except)
   for (const item of raw) {
     if (!item || typeof item !== 'object') throw invalidField('vehicles')
     const entry = item as Record<string, unknown>
@@ -623,7 +691,8 @@ function readHeader(
     // The assigned driver comes along only when he can drive today; otherwise it is left to choose.
     const assignedFits =
       !!assignedEmployee &&
-      !driverIneligibility(driverFacts(db, assignedEmployee, todayIso())).length
+      !driverIneligibility(driverFacts(db, assignedEmployee, todayIso())).length &&
+      !taken.drivers.has(assigned!)
     const driverNo = readString(entry, 'driverNo') || (assignedFits ? assigned : null)
     if (driverNo && !db.employees.find(driverNo)) throw invalidField('vehicles')
     if (driverNo) {
@@ -638,6 +707,9 @@ function readHeader(
           driver,
           reasons: ineligibilityText(language, reasons)
         })
+      }
+      if (taken.drivers.has(driverNo)) {
+        throw conflict(DISPATCHING_MESSAGES.tourDriverTaken, { driver })
       }
       // One driver cannot take two trucks out in the same tour.
       if (vehicles.some((v) => v.driverNo === driverNo)) {
@@ -662,6 +734,12 @@ function readHeader(
       const alreadyThere = kept.some((v) => v.vehicleNo === no || v.trailerNo === no)
       if (status && !isUsable(status.status) && !alreadyThere) {
         throw unprocessable(DISPATCHING_MESSAGES.tourVehicleUnusable, { plate: plateOf(db, no) })
+      }
+    }
+    // A vehicle already in a tour that is not over is not free: no overlap between tours.
+    for (const no of [vehicleNo, trailerNo]) {
+      if (no && taken.vehicles.has(no)) {
+        throw conflict(DISPATCHING_MESSAGES.tourVehicleTaken, { plate: plateOf(db, no) || no })
       }
     }
     // The vehicle drives: a tanker or a semi-trailer comes as the trailer of a tractor.
@@ -803,7 +881,7 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
     if (row.status !== 'pending') throw conflict(DISPATCHING_MESSAGES.tourValidated)
     return row
   }
-  /* Once dispatched, the tour is locked: nothing changes until « Revoir le dispatching ». */
+  /* Once dispatched, the tour is locked: nothing changes until « Rouvrir ». */
   const unlocked = (no: string) => {
     const row = editable(no)
     if (row.dispatched && row.plan.length) throw conflict(DISPATCHING_MESSAGES.tourDispatchedLocked)
@@ -868,13 +946,23 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
     const held = except ? (db.tours.find(except)?.vehicles ?? []) : []
     const heldVehicle = (no: string) => held.some((v) => v.vehicleNo === no || v.trailerNo === no)
     const heldDriver = (no: string) => held.some((v) => v.driverNo === no)
+    // Free means in no tour that is not over (confirmed): the lists never offer a vehicle or a
+    // driver of another tour, so two tours cannot overlap.
+    const taken = heldByOtherTours(db, except)
+    const closedTrips = tripsOfClosedTours(db)
+    const stillBusy = (item: { code: string; tripNo?: string }) =>
+      item.code === 'unusable' ||
+      (item.code === 'busy' && !(item.tripNo && closedTrips.has(item.tripNo)))
     const vehicleFree = (no: string, motorized: boolean) =>
       heldVehicle(no) ||
-      !availability
-        .vehicleUnavailability(no, motorized ? 'motorized' : 'towed')
-        .some((item) => item.code === 'unusable' || item.code === 'busy')
+      (!taken.vehicles.has(no) &&
+        !availability.vehicleUnavailability(no, motorized ? 'motorized' : 'towed').some(stillBusy))
     const driverFree = (no: string) =>
-      heldDriver(no) || availability.driverUnavailability(no).length === 0
+      heldDriver(no) ||
+      (!taken.drivers.has(no) &&
+        !availability
+          .driverUnavailability(no)
+          .some((item) => item.code === 'ineligible' || stillBusy(item)))
     // The driver assigned to a tractor comes with it only when he can drive that day.
     const assignedFree = (no: string | undefined) => {
       const employee = no ? db.employees.find(no) : undefined
@@ -882,6 +970,16 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
         ? employee.no
         : null
     }
+    const ownCompartments = (no: string) =>
+      compartmentsOfVehicle(db, {
+        vehicleNo: no,
+        trailerNo: links.couplingByVehicle.has(no)
+          ? coupledWith(links.couplingByVehicle.get(no)!, no)
+          : null,
+        driverNo: null
+      }).flatMap((item) =>
+        item.volumeL ? [{ volumeL: item.volumeL, families: [...item.families] }] : []
+      )
     const options: TourOptionsApi = {
       depots: db.sites
         .all()
@@ -915,6 +1013,8 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
           }))
           return {
             no: row.no,
+            ordererNo: row.ordererNo,
+            deliveryPointNo: row.deliveryPointNo,
             recipientName: point ? (db.customers.find(point.customerNo)?.name ?? '') : '',
             deliveryPointName: point?.name ?? '',
             region: requestPlace(db, row.deliveryPointNo).regions[0] ?? '',
@@ -923,6 +1023,12 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
               .filter((line) => isLitre(db.products.find(line.productNo)?.unit ?? ''))
               .reduce((sum, line) => sum + line.quantity, 0),
             status: deliveryRequestStatus(row, todayIso()) === 'planned' ? 'planned' : 'pending',
+            lines: lines.flatMap((line) => {
+              const product = db.products.find(line.productNo)
+              return isLitre(product?.unit ?? '') && line.quantity > 0
+                ? [{ family: product?.family ?? '', litres: line.quantity }]
+                : []
+            }),
             summary: lines
               .map((line) => {
                 const product = db.products.find(line.productNo)
@@ -957,13 +1063,8 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
           assignedDriverNo: assignedFree(links.assignmentByVehicle.get(vehicle.no)?.employeeNo),
           // What the truck can load with its coupled tanker: the choice only offers the trucks
           // that cover the quantity of the chosen orders (meeting, Nouvelle tournée).
-          capacityL: compartmentsOfVehicle(db, {
-            vehicleNo: vehicle.no,
-            trailerNo: links.couplingByVehicle.has(vehicle.no)
-              ? coupledWith(links.couplingByVehicle.get(vehicle.no)!, vehicle.no)
-              : null,
-            driverNo: null
-          }).reduce((sum, item) => sum + (item.volumeL ?? 0), 0)
+          capacityL: ownCompartments(vehicle.no).reduce((sum, item) => sum + item.volumeL, 0),
+          compartments: ownCompartments(vehicle.no)
         })),
       // Only the drivers who may drive today are offered (licence, documents, status).
       drivers: driverEmployees(db)
@@ -1004,6 +1105,7 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
       4
     )
     const row = stampCreated<TourRow>({ no, ...header, status: 'pending', plan: [] }, request)
+    row.events = [eventOf(request, 'created')]
     db.tours.insert(row)
     return ok(preparationApi(db, row, toMockLanguage(request.language)))
   })
@@ -1017,7 +1119,16 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
         header.requestNos.includes(entry.requestNo) &&
         header.vehicles.some((vehicle) => vehicle.vehicleNo === entry.vehicleNo)
     )
-    db.tours.update(row.no, { ...header, plan, ...stampModified(request) })
+    db.tours.update(row.no, {
+      ...header,
+      plan,
+      events: [
+        ...(row.events ?? []),
+        eventOf(request, 'updated'),
+        ...planEvents(db, row, plan, request)
+      ],
+      ...stampModified(request)
+    })
     return ok(preparationApi(db, db.tours.findOrFail(row.no), toMockLanguage(request.language)))
   })
 
@@ -1094,6 +1205,7 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
       status: 'validated',
       validatedAt: nowIsoDateTime(),
       validatedBy: sessionUser(request).code,
+      events: [...(row.events ?? []), eventOf(request, 'validated')],
       vehicles,
       ...stampModified(request)
     })
@@ -1114,18 +1226,26 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
         details: blocking.map((issue) => issueLabel(language, issue)).join(' ')
       })
     }
-    db.tours.update(row.no, { dispatched: true, ...stampModified(request) })
+    db.tours.update(row.no, {
+      dispatched: true,
+      events: [...(row.events ?? []), eventOf(request, 'dispatched')],
+      ...stampModified(request)
+    })
     return ok(preparationApi(db, db.tours.findOrFail(row.no), language))
   })
 
-  /* « Revoir le dispatching » (meeting of 8 December): the tour goes back to « En saisie » so the
+  /* « Rouvrir » (meeting of 8 December): the tour goes back to « En saisie » so the
    * plan can be changed again; it has to be dispatched anew. */
   router.post(`${BASE}/:no/review`, { feature: FEATURE, action: 'update' }, (request) => {
     const row = editable(routeParam(request, 'no'))
     if (!(row.dispatched && row.plan.length)) {
       throw unprocessable(DISPATCHING_MESSAGES.tourNotReviewable)
     }
-    db.tours.update(row.no, { dispatched: false, ...stampModified(request) })
+    db.tours.update(row.no, {
+      dispatched: false,
+      events: [...(row.events ?? []), eventOf(request, 'reopened')],
+      ...stampModified(request)
+    })
     return ok(preparationApi(db, db.tours.findOrFail(row.no), toMockLanguage(request.language)))
   })
 
@@ -1138,7 +1258,12 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
         preparationApi(db, { ...row, plan: propose(db, row) }, toMockLanguage(request.language))
       )
     }
-    db.tours.update(row.no, { plan: propose(db, row), ...stampModified(request) })
+    const proposed = propose(db, row)
+    db.tours.update(row.no, {
+      plan: proposed,
+      events: [...(row.events ?? []), ...planEvents(db, row, proposed, request)],
+      ...stampModified(request)
+    })
     return ok(preparationApi(db, db.tours.findOrFail(row.no), toMockLanguage(request.language)))
   })
 
@@ -1151,7 +1276,11 @@ export function registerTourHandlers(router: MockRouter, db: MockDatabase): void
     if (readBody(request).dryRun === true) {
       return ok(preparationApi(db, { ...row, plan }, toMockLanguage(request.language)))
     }
-    db.tours.update(row.no, { plan, ...stampModified(request) })
+    db.tours.update(row.no, {
+      plan,
+      events: [...(row.events ?? []), ...planEvents(db, row, plan, request)],
+      ...stampModified(request)
+    })
     return ok(preparationApi(db, db.tours.findOrFail(row.no), toMockLanguage(request.language)))
   })
 }

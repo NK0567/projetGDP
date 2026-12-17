@@ -8,7 +8,6 @@ import {
   plannedSchedule,
   type RouteStop
 } from '@/modules/fleet/route-templates/domain/routeTemplate'
-import { forbiddenTogether } from '@/modules/planning/product-compatibilities/domain/productCompatibility'
 import {
   awaitingClosing,
   canCancel,
@@ -1013,21 +1012,8 @@ function refusePoint(issue: PointIssue): never {
   throw unprocessable(text, { point: issue.point })
 }
 
-function assertCompatible(db: MockDatabase, lines: readonly TransportOrderLineRow[]): void {
-  const [rule] = forbiddenTogether(
-    db.productCompatibilities.all(),
-    lines.map((line) => line.productNo)
-  )
-  if (!rule) return
-  const name = (no: string) => db.products.find(no)?.name ?? no
-  throw unprocessable(PLANNING_MESSAGES.orderProductsIncompatible, {
-    productA: name(rule.productANo),
-    productB: name(rule.productBNo)
-  })
-}
-
 /**
- * Compatibility and the delivery points always hold. An excess of capacity is refused only when
+ * The delivery points always hold. An excess of capacity is refused only when
  * the capacity check is strict; otherwise it comes back as a warning.
  */
 function servedWarnings(
@@ -1038,7 +1024,6 @@ function servedWarnings(
   language: MockLanguage
 ): string[] {
   const served = serving(db, vehicleNo, trailerNo)
-  assertCompatible(db, lines)
   const points = lines.map((line) => {
     const point = db.deliveryPoints.findOrFail(line.deliveryPointNo)
     return {
@@ -1393,7 +1378,6 @@ export function registerTransportOrdersHandlers(router: MockRouter, db: MockData
           )
         )
       }
-      if (order.means === 'carrier') assertCompatible(db, lines)
       confirmWarnings(warnings, readBody(request))
       applySplits(db, resolved.splits, request)
       const recorded = recordManualRequests(
@@ -1859,7 +1843,6 @@ function planCarrier(
   const carrier = db.providers.findOrFail(carrierNo)
   if (carrier.providerType !== 'carrier') throw unprocessable(PLANNING_MESSAGES.orderNotCarrier)
   if (!carrier.authorized) throw unprocessable(PLANNING_MESSAGES.orderCarrierNotAuthorized)
-  assertCompatible(db, order.lines)
   // The carrier's means are those attached to its record: the vehicle is one of them.
   const plate = readLimited(body, 'carrierVehiclePlate', 20)
   if (!(carrier.carrierVehicles ?? []).some((vehicle) => vehicle.plate === plate)) {

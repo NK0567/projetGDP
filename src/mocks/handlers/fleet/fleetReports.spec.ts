@@ -25,7 +25,7 @@ const indicator = (summary: FleetReportApi, key: string) =>
 describe('fleet dashboard', () => {
   it('counts what is ready, what is moving and what is stuck', async () => {
     const dashboard = (await get('/fleet/dashboard')).data.data as FleetDashboardApi
-    expect(dashboard.availability.tractors).toEqual({ available: 6, total: 10 })
+    expect(dashboard.availability.tractors).toEqual({ available: 20, total: 24 })
     expect(dashboard.movement).toMatchObject({ moving: 1, immobilized: 2, signal_lost: 0 })
     expect(dashboard.immobilized.map((vehicle) => vehicle.vehicleNo)).toEqual([
       'VEH-005',

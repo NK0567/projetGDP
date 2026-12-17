@@ -244,7 +244,7 @@ const moreActions = computed<MoreAction[]>(() => {
       <DeliveryRequestStatusPill v-if="item" :status="item.status" />
     </template>
     <template v-if="item && !isEditMode && !isFormDirty && showButtons" #action-buttons>
-      <div class="flex flex-wrap items-center gap-2" data-testid="order-actions">
+      <div class="contents" data-testid="order-actions">
         <button
           v-if="canCreatePickup"
           type="button"

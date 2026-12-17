@@ -37,7 +37,7 @@ describe('employee endpoints', () => {
     const response = await call(server, 'post', '/hr/employees', { as: 'FLT001', body: hire })
     expect(response.status).toBe(201)
     expect(response.data.data).toMatchObject({
-      no: 'UCT-025',
+      no: 'UCT-041',
       fullName: 'Volana Rasoamanana',
       jobPositionName: 'Agent de dépôt',
       status: 'active'

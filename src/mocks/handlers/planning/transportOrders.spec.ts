@@ -191,7 +191,7 @@ describe('transport orders', () => {
     ).toContain('carries nothing')
   })
 
-  it('refuses a missing pump, a refused vehicle type and products that cannot travel together', async () => {
+  it('refuses a missing pump, and a refused vehicle type', async () => {
     const station = (await draft()).data.data as TransportOrderApi
     await send('put', `${path}/${station.no}/lines`, {
       lines: [
@@ -228,30 +228,6 @@ describe('transport orders', () => {
       (await send('post', `${path}/${typed.no}/plan`, { ...fleet, trailerNo: 'VEH-021' })).data
         .message
     ).toContain('does not accept')
-
-    const mixed = (await draft({ plannedDeparture: '2026-09-23T06:00' })).data
-      .data as TransportOrderApi
-    await send('put', `${path}/${mixed.no}/lines`, {
-      lines: [
-        {
-          ordererNo: 'CLI-004',
-          deliveryPointNo: 'DP-001',
-          productNo: 'PRD-007',
-          quantity: 10,
-          weightKg: 8
-        },
-        {
-          ordererNo: 'CLI-004',
-          deliveryPointNo: 'DP-001',
-          productNo: 'PRD-008',
-          quantity: 10,
-          weightKg: 8
-        }
-      ]
-    })
-    expect((await send('post', `${path}/${mixed.no}/plan`, fleet)).data.message).toContain(
-      'do not travel together'
-    )
   })
 
   it('keeps a tanker to its categories and checks its compartments', async () => {

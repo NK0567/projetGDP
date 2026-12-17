@@ -85,9 +85,11 @@ const insurerPrefix = (vehicleIndex: number) =>
 /** Vehicle documents: every vehicle in order, with a few situations to show. */
 function vehicleDocuments(): Seed[] {
   const docs: Seed[] = []
-  for (let index = 1; index <= 24; index++) {
+  // VEH-025 to VEH-027 (tankers) keep no papers; the reserve of the demonstrations (VEH-028 on) has them.
+  for (let index = 1; index <= 55; index++) {
+    if (index >= 25 && index <= 27) continue
     const no = `VEH-${pad(index)}`
-    const tractor = index <= 10
+    const tractor = index <= 10 || (index >= 28 && index <= 41)
     const lost = index === 24
     if (index !== 19) {
       docs.push(
@@ -155,12 +157,18 @@ const CREW_DAYS: Record<string, [number, number, string]> = {
   'UCT-021': [210, 25, 'B'],
   'UCT-022': [90, -8, 'B'],
   'UCT-023': [560, 240, 'B'],
-  'UCT-024': [140, 55, 'B']
+  'UCT-024': [140, 55, 'B'],
+  ...Object.fromEntries(
+    Array.from({ length: 16 }, (_, i) => [
+      `UCT-${pad(25 + i)}`,
+      [800 + i * 10, 400 + i * 5, 'CE'] as [number, number, string]
+    ])
+  )
 }
 
 function personDocuments(): Seed[] {
   const docs: Seed[] = []
-  for (let index = 1; index <= 24; index++) {
+  for (let index = 1; index <= 40; index++) {
     const no = `UCT-${pad(index)}`
     const crew = CREW_DAYS[no]
     if (crew) {
@@ -176,7 +184,7 @@ function personDocuments(): Seed[] {
     docs.push(
       unlimited('person', no, 'PER-CTR', crew ? '2024-11-04' : '2024-09-02', `CTR-${pad(index)}`)
     )
-    if (index >= 10 && index <= 15) {
+    if ((index >= 10 && index <= 15) || index >= 25) {
       docs.push(
         unlimited('person', no, 'PER-TRN', '2024-11-12', `FOR-2024-${pad(index)}`, {
           detail: 'Conduite préventive poids lourd'

@@ -451,6 +451,7 @@ declare module 'vue' {
     TourCard: typeof import('./modules/dispatching/tours/pages/TourCard.vue')['default']
     TourCreateModal: typeof import('./modules/dispatching/tours/pages/TourCreateModal.vue')['default']
     TourForm: typeof import('./modules/dispatching/tours/components/TourForm.vue')['default']
+    TourHistory: typeof import('./modules/dispatching/tours/components/TourHistory.vue')['default']
     TourIssues: typeof import('./modules/dispatching/tours/components/TourIssues.vue')['default']
     TourListToolbar: typeof import('./modules/dispatching/tours/components/TourListToolbar.vue')['default']
     TourPlanningDialog: typeof import('./modules/dispatching/tours/components/TourPlanningDialog.vue')['default']

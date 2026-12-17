@@ -368,10 +368,10 @@ watch(token, load)
             </button>
             <button
               type="button"
-              class="cursor-pointer inline-flex justify-center items-center gap-2 px-4 py-2.5 rounded border border-border hover:bg-accent"
+              class="cursor-pointer inline-flex justify-center items-center gap-2 px-4 py-2.5 rounded border border-alert-outline text-alert-outline hover:bg-red-50"
               @click="startActing('receive-contest')"
             >
-              <TriangleAlert class="w-5 h-5 text-warning" />
+              <TriangleAlert class="w-5 h-5" />
               {{ t('planning.tracking.receiveContest') }}
             </button>
           </template>

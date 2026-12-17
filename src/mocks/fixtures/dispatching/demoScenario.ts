@@ -1,5 +1,6 @@
 import type { MockServer } from '../../index'
 import { addDays, todayIso } from '@/utils/date'
+import { incidentLists } from '../../handlers/planning/pickup'
 
 /* Plays the Dispatching demo once through the mock API, so every screen starts with tours and
  * bons at each stage of their life. Every step is guarded: a refused step never blocks the app. */
@@ -60,43 +61,93 @@ export async function playDispatchingDemo(server: MockServer): Promise<void> {
   const dispatch = async (no: string) => send('post', `/dispatching/tours/${no}/dispatch`)
   const validate = async (no: string) => send('post', `/dispatching/tours/${no}/validate`)
 
+  const savePlan = (no: string, entries: unknown[]) =>
+    send('put', `/dispatching/tours/${no}/plan`, { entries })
+
+  /* The demonstration holds one element per status in each list (orders, tours, bons).
+   * TOU-0001 stays in entry, empty, so that every truck and driver stays free for the tests. */
+
   // TOU-0002: dispatched, the plan is saved but not validated.
   const second = await makeTour(
     'Stations Alarobia, livraison à venir',
     3,
-    ['DL-2026-0022', 'DL-2026-0023'],
-    [['VEH-001', 'VEH-021']],
-    2
+    ['DL-2026-0022'],
+    [['VEH-010', 'VEH-023']],
+    0
   )
   if (second) {
     await propose(second)
     await dispatch(second)
   }
 
-  // TOU-0003: validated, the bons are out and the trucks not yet loaded.
+  // TOU-0003: validated with two trucks, one order each (an order loads on a single truck): the
+  // first note is sent to the depot (four compartments to fill when it is validated), the second
+  // is only issued.
   const third = await makeTour(
-    'Stations Andraharo, gazole',
+    'Stations Andraharo, deux camions',
     1,
-    ['DL-2026-0024'],
-    [['VEH-002', 'VEH-023']],
-    3
+    ['DL-2026-0024', 'DL-2026-0023'],
+    [
+      ['VEH-003', 'VEH-026'],
+      ['VEH-006', 'VEH-027']
+    ],
+    1
   )
   if (third) {
-    await propose(third)
+    await savePlan(third, [
+      ...[8000, 8000, 6000, 6000].map((quantity, index) => ({
+        vehicleNo: 'VEH-003',
+        compartmentNo: index + 1,
+        requestNo: 'DL-2026-0024',
+        requestLineNo: 1,
+        quantity
+      })),
+      {
+        vehicleNo: 'VEH-006',
+        compartmentNo: 1,
+        requestNo: 'DL-2026-0023',
+        requestLineNo: 1,
+        quantity: 10000
+      }
+    ])
     await dispatch(third)
     await validate(third)
+    const sent = (await send('get', `/dispatching/tours/${third}`))?.data.data as
+      | { vehicles: { vehicleNo: string; orderNo?: string | null }[] }
+      | undefined
+    const first = sent?.vehicles.find((vehicle) => vehicle.vehicleNo === 'VEH-003')
+    if (first?.orderNo)
+      await send('post', `/planning/transport-orders/${first.orderNo}/pickup-note/send`, {
+        electronic: true
+      })
   }
 
-  // TOU-0004: validated then confirmed after loading, to show the closed tour.
+  // TOU-0004: validated then confirmed after loading, to show the closed tour. One truck carries
+  // two orders: the first is delivered in full, the second only for half (partial delivery).
   const fourth = await makeTour(
-    'Tournée du matin, chargée et confirmée (livraison partielle)',
+    'Tournée du matin, camion chargé et confirmé (livraison partielle)',
     0,
-    ['DL-2026-0026'],
-    [['VEH-003', 'VEH-021']],
-    4
+    ['DL-2026-0026', 'DL-2026-0027'],
+    [['VEH-001', 'VEH-021']],
+    3
   )
   if (fourth) {
-    await propose(fourth)
+    await savePlan(fourth, [
+      {
+        vehicleNo: 'VEH-001',
+        compartmentNo: 1,
+        requestNo: 'DL-2026-0026',
+        requestLineNo: 1,
+        quantity: 12000
+      },
+      {
+        vehicleNo: 'VEH-001',
+        compartmentNo: 2,
+        requestNo: 'DL-2026-0027',
+        requestLineNo: 1,
+        quantity: 10000
+      }
+    ])
     await dispatch(fourth)
     await validate(fourth)
     const tour = (await send('get', `/dispatching/tours/${fourth}`))?.data.data as
@@ -141,33 +192,35 @@ export async function playDispatchingDemo(server: MockServer): Promise<void> {
     }
   }
 
-  // Unitary bons: one issued (to cancel or confirm live) and one confirmed with invoice.
-  const unitary = async (requestNo: string, quantity?: number) => {
-    const reply = await send('post', '/dispatching/bons/unitary', { requestNo, quantity })
-    return (reply?.data.data as { no?: string } | undefined)?.no ?? null
-  }
-  const fill = (no: string, vehicleNo: string, driverName: string, picked: number) =>
-    send('patch', `/dispatching/bons/unitary/${no}`, {
-      vehicleNo,
-      driverName,
-      permit: 'PC-2417',
-      carrierName: 'Transports Ravinala',
-      bslNo: `BSL-${no}`,
-      customsRegime: 'Consommation',
-      pickedUp: picked,
-      volume15: Math.round(picked * 0.985),
-      temperature: 29,
-      density: 0.842
+  // Unitary bon: the one bon of the list that is cancelled. Its order was cancelled afterwards, so
+  // the order reads « Annulée » and the bon « Annulé ».
+  const lists = incidentLists(server.db)
+  const reason = lists.reasonCodes[0]
+  const cancelledOrder = server.db.deliveryRequests.find('DL-2026-0032')
+  if (cancelledOrder && reason) {
+    const kept = {
+      cancellationReasonNo: cancelledOrder.cancellationReasonNo,
+      cancellationComment: cancelledOrder.cancellationComment,
+      cancelledAt: cancelledOrder.cancelledAt,
+      cancelledBy: cancelledOrder.cancelledBy
+    }
+    server.db.deliveryRequests.update('DL-2026-0032', {
+      cancellationReasonNo: null,
+      cancellationComment: '',
+      cancelledAt: null,
+      cancelledBy: null
     })
-
-  const issued = await unitary('DL-2026-0028')
-  if (issued) await fill(issued, 'VEH-005', 'Rakoto Jean', 0)
-
-  const confirmed = await unitary('DL-2026-0029', 20000)
-  if (confirmed) {
-    await fill(confirmed, 'VEH-007', 'Andry Rabe', 20000)
-    await send('post', `/dispatching/bons/unitary/${confirmed}/confirm`, { invoice: true })
+    const bon = await send('post', '/dispatching/bons/unitary', { requestNo: 'DL-2026-0032' })
+    const no = (bon?.data.data as { no?: string } | undefined)?.no
+    if (no) {
+      await send('post', `/dispatching/bons/unitary/${no}/incident`, {
+        incidentTypeNo: 'INC-CANCEL',
+        reasonTypeNo: reason.reasonTypeNo,
+        reasonCodeNo: reason.no,
+        comment: '',
+        cancelBon: true
+      })
+    }
+    server.db.deliveryRequests.update('DL-2026-0032', kept)
   }
-
-  // DL-2026-0031 (pickup) and DL-2026-0030 (pipeline) are left without a bon so « Créer un enlèvement » can be shown live for both.
 }

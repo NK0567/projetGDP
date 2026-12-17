@@ -306,13 +306,13 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
 
                 <div
                   v-if="saveError"
-                  class="mt-3 px-4 py-2 bg-destructive border border-destructive/30 rounded text-sm text-white flex items-start gap-2"
+                  class="mt-3 px-1 py-1 text-sm text-destructive flex items-start gap-2"
                 >
                   <CircleAlert class="w-4 h-4 shrink-0 mt-0.5" />
                   <span class="flex-1 min-w-0 wrap-break-word">{{ saveError }}</span>
                   <button
                     type="button"
-                    class="shrink-0 p-1 rounded hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                    class="shrink-0 p-1 rounded text-destructive hover:bg-destructive/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40"
                     :title="t('common.close')"
                     :aria-label="t('common.close')"
                     @click="emit('clear-save-error')"
@@ -331,7 +331,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
 
               <div
                 v-if="!hideActionBar && ($slots['action-buttons'] || hasMoreActions)"
-                class="bg-card border-b border-border px-6 py-2 flex items-center gap-2 flex-wrap shrink-0"
+                class="card-action-bar bg-card border-b border-border px-6 py-2 flex items-center gap-2 flex-wrap shrink-0"
               >
                 <slot name="action-buttons" />
                 <MoreActionsMenu v-if="hasMoreActions" :actions="moreActions" align="left" />

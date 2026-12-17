@@ -24,6 +24,18 @@ export interface TourRow extends MockRow {
   pumpRequestNos?: string[]
   vehicles: TourVehicleInput[]
   plan: PlanEntry[]
+  /** What happened on the tour: who loaded which compartment, who changed the status (meeting of 14 December). */
+  events?: TourEventRow[]
+}
+
+export interface TourEventRow {
+  at: string
+  by: string
+  kind: 'created' | 'updated' | 'loaded' | 'emptied' | 'dispatched' | 'reopened' | 'validated'
+  /** The truck and compartment concerned, and what it holds after the change. */
+  plate?: string
+  compartmentNo?: number
+  content?: string
 }
 
 export const toursCollection: CollectionDefinition<TourRow> = {
@@ -32,50 +44,15 @@ export const toursCollection: CollectionDefinition<TourRow> = {
   seed: () => [
     {
       no: 'TOU-0001',
-      description: 'Grande tournée Analamanga, gazole, super et pétrole',
+      description: 'Nouvelle tournée, à préparer',
       depotSiteNo: 'DEP-ALR',
       loadingDate: '2026-09-06',
       validUntil: '2026-09-08',
       region: 'Analamanga',
       status: 'pending',
       validatedAt: null,
-      requestNos: [
-        'DL-2026-0020',
-        'DL-2026-0021',
-        ...[33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46].map(
-          (index) => `DL-2026-${String(index).padStart(4, '0')}`
-        )
-      ],
-      vehicles: [
-        {
-          vehicleNo: 'VEH-004',
-          trailerNo: 'VEH-021',
-          driverNo: 'UCT-013',
-          routeTemplateNo: 'TNR-ATS',
-          departureTime: '06:00'
-        },
-        {
-          vehicleNo: 'VEH-006',
-          trailerNo: 'VEH-023',
-          driverNo: 'UCT-015',
-          routeTemplateNo: 'TNR-ATS',
-          departureTime: '06:30'
-        },
-        {
-          vehicleNo: 'VEH-010',
-          trailerNo: 'VEH-025',
-          driverNo: 'UCT-010',
-          routeTemplateNo: 'TNR-ATS',
-          departureTime: '07:00'
-        },
-        {
-          vehicleNo: 'VEH-003',
-          trailerNo: 'VEH-026',
-          driverNo: 'UCT-011',
-          routeTemplateNo: 'TNR-ATS',
-          departureTime: '07:30'
-        }
-      ],
+      requestNos: [],
+      vehicles: [],
       plan: [],
       ...seedAudit
     }

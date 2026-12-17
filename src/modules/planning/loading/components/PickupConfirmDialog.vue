@@ -22,7 +22,10 @@ const { t } = useI18n()
 
 type Row = PickupEntryInput & {
   key: string
-  label: string
+  title: string
+  recipient: string
+  product: string
+  volumeL: number | null
   unit: string
   isFuel: boolean
   expected: number
@@ -39,7 +42,12 @@ watch(
     rows.value = (note?.compartments ?? []).flatMap((compartment) =>
       compartment.entries.map((entry) => ({
         key: `${compartment.no}-${entry.lineNo}`,
-        label: `${compartment.no ? t('planning.pickup.compartmentNo', { no: compartment.no }) : t('planning.pickup.oneSpace')} · ${entry.recipientName} · ${entry.productName}`,
+        title: compartment.no
+          ? t('planning.pickup.compartmentNo', { no: compartment.no })
+          : t('planning.pickup.oneSpace'),
+        recipient: entry.recipientName,
+        product: entry.productName,
+        volumeL: compartment.volumeL,
         unit: entry.unit,
         isFuel: entry.isFuel,
         expected: entry.expectedQuantity,
@@ -56,6 +64,13 @@ watch(
   },
   { immediate: true }
 )
+
+/* The panel follows the number of compartments: one narrow column, then two columns that widen
+ * with the count, so that 2, 3 or 4 compartments show without scrolling. */
+const panelClass = computed(() =>
+  rows.value.length <= 1 ? 'max-w-lg' : rows.value.length === 2 ? 'max-w-4xl' : 'max-w-5xl'
+)
+const twoColumns = computed(() => rows.value.length > 1)
 
 /* The number fields may hand back text: read them as numbers. */
 const num = (value: unknown) =>
@@ -95,48 +110,71 @@ function confirm() {
     :confirm-label="t('planning.pickup.confirm')"
     :confirm-disabled="!valid"
     :loading="loading"
-    panel-class="max-w-2xl"
+    :panel-class="panelClass"
     @confirm="confirm"
     @cancel="emit('cancel')"
   >
-    <div class="space-y-3">
+    <div class="space-y-4">
       <FormAlerts :error="error ?? null" />
       <BaseFormField :label="t('planning.pickup.documentRef')" required>
         <FormInput v-model="documentRef" :maxlength="40" />
         <p class="text-xs text-muted-foreground mt-1">{{ t('planning.pickup.documentRefHint') }}</p>
       </BaseFormField>
-      <div v-for="row in rows" :key="row.key" class="rounded border border-border p-2 space-y-2">
-        <p class="text-sm font-medium text-card-foreground">{{ row.label }}</p>
-        <div class="grid gap-2" :class="row.isFuel ? 'sm:grid-cols-4' : 'sm:grid-cols-2'">
-          <BaseFormField :label="t('planning.pickup.loadedQuantity', { unit: row.unit })" required>
-            <FormInput v-model="row.loadedQuantity" type="number" :min="0" />
-            <p class="text-xs text-muted-foreground mt-1">
-              {{ t('planning.pickup.expectedHint', { quantity: formatNumber(row.expected) }) }}
-            </p>
-          </BaseFormField>
-          <template v-if="row.isFuel">
-            <BaseFormField :label="t('planning.pickup.temperature')" required>
-              <FormInput v-model="row.temperatureC" type="number" />
-            </BaseFormField>
-            <BaseFormField :label="t('planning.pickup.density')" required>
-              <FormInput v-model="row.density" type="number" :step="0.001" />
-              <p
-                v-if="row.densityMin != null && row.densityMax != null"
-                class="text-xs text-muted-foreground mt-1"
+      <div :class="twoColumns ? 'grid gap-4 sm:grid-cols-2' : 'space-y-4'">
+        <section
+          v-for="row in rows"
+          :key="row.key"
+          class="min-w-0 rounded-md border border-border p-3 space-y-3"
+          :data-testid="`pickup-card-${row.key}`"
+        >
+          <header class="border-b-2 border-primary pb-2">
+            <div class="flex items-start justify-between gap-2">
+              <h4 class="text-sm font-semibold text-card-foreground">{{ row.title }}</h4>
+              <span
+                class="shrink-0 rounded-full bg-info-bg px-2 py-0.5 text-xs font-medium text-info"
               >
-                {{
-                  t('planning.pickup.densityHint', {
-                    min: formatNumber(row.densityMin, 3),
-                    max: formatNumber(row.densityMax, 3)
-                  })
-                }}
+                {{ row.product }}
+              </span>
+            </div>
+            <p class="mt-0.5 text-xs text-muted-foreground">
+              <template v-if="row.volumeL">{{ formatNumber(row.volumeL) }} L · </template>
+              {{ row.recipient }}
+            </p>
+          </header>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <BaseFormField
+              :label="t('planning.pickup.loadedQuantity', { unit: row.unit })"
+              required
+            >
+              <FormInput v-model="row.loadedQuantity" type="number" :min="0" />
+              <p class="text-xs text-info mt-1">
+                {{ t('planning.pickup.expectedHint', { quantity: formatNumber(row.expected) }) }}
               </p>
             </BaseFormField>
-            <BaseFormField :label="t('planning.pickup.volume15')" required>
-              <FormInput v-model="row.volume15L" type="number" :min="0" />
-            </BaseFormField>
-          </template>
-        </div>
+            <template v-if="row.isFuel">
+              <BaseFormField :label="t('planning.pickup.temperature')" required>
+                <FormInput v-model="row.temperatureC" type="number" />
+              </BaseFormField>
+              <BaseFormField :label="t('planning.pickup.volume15')" required>
+                <FormInput v-model="row.volume15L" type="number" :min="0" />
+              </BaseFormField>
+              <BaseFormField :label="t('planning.pickup.density')" required>
+                <FormInput v-model="row.density" type="number" :step="0.001" />
+                <p
+                  v-if="row.densityMin != null && row.densityMax != null"
+                  class="text-xs text-info mt-1"
+                >
+                  {{
+                    t('planning.pickup.densityHint', {
+                      min: formatNumber(row.densityMin, 3),
+                      max: formatNumber(row.densityMax, 3)
+                    })
+                  }}
+                </p>
+              </BaseFormField>
+            </template>
+          </div>
+        </section>
       </div>
     </div>
   </ConfirmDialog>

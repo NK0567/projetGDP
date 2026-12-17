@@ -292,6 +292,32 @@ const DRIVER_ASSISTANTS: CrewMember[] = [
   }
 ]
 
+/* Reserve of drivers for the demonstrations (UCT-025 to UCT-040), free to drive any tour. */
+const RESERVE_NAMES: [string, string][] = [
+  ['Rado', 'Andrianjafy'],
+  ['Hasina', 'Rakotovao'],
+  ['Mickael', 'Rasolomanana'],
+  ['Njaka', 'Ramiaramanana'],
+  ['Volana', 'Razafindrakoto'],
+  ['Tahiry', 'Randrianarivelo'],
+  ['Santatra', 'Rakotoson'],
+  ['Mahery', 'Andriamanana'],
+  ['Fanja', 'Rabarijaona'],
+  ['Lalaina', 'Ratovoson'],
+  ['Notahiana', 'Rasolonjatovo'],
+  ['Kanto', 'Rajaonarison'],
+  ['Eric', 'Andrianampoinimerina'],
+  ['Zo', 'Ravelomanana'],
+  ['Haja', 'Rakotomalala'],
+  ['Joro', 'Randriambololona']
+]
+const RESERVE_DRIVERS: CrewMember[] = RESERVE_NAMES.map(([firstName, lastName], index) => ({
+  firstName,
+  lastName,
+  birthDate: `${1980 + (index % 15)}-0${(index % 9) + 1}-1${index % 9}`,
+  drivingAuthorized: true
+}))
+
 function crew(
   members: CrewMember[],
   firstNumber: number,
@@ -328,6 +354,15 @@ export const employeesCollection: CollectionDefinition<EmployeeRow> = {
     [
       ...OFFICE_STAFF,
       ...crew(DRIVERS, 10, 'CND', '034 12 346', '101 234 568', '2024-11-04', '2024-11-18'),
-      ...crew(DRIVER_ASSISTANTS, 20, 'AID', '034 12 347', '101 234 569', '2025-01-13', '2025-01-27')
+      ...crew(
+        DRIVER_ASSISTANTS,
+        20,
+        'AID',
+        '034 12 347',
+        '101 234 569',
+        '2025-01-13',
+        '2025-01-27'
+      ),
+      ...crew(RESERVE_DRIVERS, 25, 'CND', '034 12 348', '101 234 570', '2025-03-03', '2025-03-17')
     ].map(employee)
 }

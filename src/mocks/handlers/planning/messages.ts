@@ -273,10 +273,6 @@ export const PLANNING_MESSAGES = {
     fr: 'Le compartiment {no} doit être plein : {used} L sur {volume} L.',
     en: 'Compartment {no} must be full: {used} L out of {volume} L.'
   },
-  orderProductsIncompatible: {
-    fr: '{productA} et {productB} ne voyagent pas ensemble. Mettez-les sur deux ordres différents.',
-    en: '{productA} and {productB} do not travel together. Put them on two separate orders.'
-  },
   orderTripNotPlanned: {
     fr: 'Seul un voyage encore planifié peut recevoir un ordre.',
     en: 'Only a trip that is still planned can take an order.'

@@ -51,6 +51,8 @@
   --color-warning-bg: #fef3c7;
   --color-info: #1d4ed8;
   --color-info-bg: #dbeafe;
+  /* Boutons d'alerte (« Signaler un incident ») : contour, texte et icône, comme le bouton « À supprimer ». */
+  --color-alert-outline: #b91c1c;
   --color-neutral: #6b7280;
   --color-neutral-bg: #f3f4f6;
 
@@ -102,4 +104,10 @@
 }
 .tablet-mode tbody tr {
   height: 3.25rem;
+}
+
+/* Barre d'actions d'une fiche : le bouton principal (vert foncé) passe après les autres. */
+.card-action-bar > .bg-primary,
+.card-action-bar > :has(.bg-primary) {
+  order: 1;
 }

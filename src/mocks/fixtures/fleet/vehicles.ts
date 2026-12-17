@@ -1034,6 +1034,67 @@ const SEED: Omit<VehicleRow, keyof typeof seedAudit | 'photoFileNos' | 'productF
   }
 ]
 
+type SeedVehicle = (typeof SEED)[number]
+
+/* Reserve for the demonstrations: enough free tractors and tankers to run many tours one after
+ * the other (VEH-028 to VEH-041 tractors, VEH-042 to VEH-055 tankers). */
+const TANKER_LAYOUTS = [
+  [12000, 10000, 8000],
+  [10000, 10000, 10000],
+  [8000, 8000, 6000, 6000],
+  [15000, 10000, 8000],
+  [10000, 8000, 6000]
+]
+
+function reserveTractor(index: number): SeedVehicle {
+  const base = SEED[0]!
+  const n = 28 + index
+  return {
+    ...base,
+    no: `VEH-${String(n).padStart(3, '0')}`,
+    plate: `${4100 + index} TBA`,
+    make: 'Shacman',
+    model: 'X3000',
+    vin: `LZGJTR2025${String(index).padStart(3, '0')}`,
+    odometerKm: 0,
+    odometerReadings: [],
+    year: 2024,
+    firstRegistrationDate: '2024-03-01',
+    acquisitionDate: '2024-03-01',
+    acquisitionCost: 185000000,
+    residualValue: 150000000
+  }
+}
+
+function reserveTanker(index: number): SeedVehicle {
+  const base = SEED.find((row) => row.no === 'VEH-025')!
+  const layout = TANKER_LAYOUTS[index % TANKER_LAYOUTS.length]!
+  const n = 42 + index
+  return {
+    ...base,
+    no: `VEH-${String(n).padStart(3, '0')}`,
+    plate: `CT ${4300 + index}`,
+    vin: `LZGJCT2025${String(index).padStart(3, '0')}`,
+    model: `Citerne ${layout.length} compartiments`,
+    maxLoadKg: layout.reduce((sum, volume) => sum + volume, 0),
+    compartments: layout.map((volumeL, i) => ({
+      no: i + 1,
+      volumeL,
+      families: ['Carburant'],
+      content: 'one_product' as const,
+      fullFill: false
+    })),
+    year: 2025,
+    firstRegistrationDate: '2025-02-01',
+    acquisitionDate: '2025-02-01'
+  }
+}
+
+SEED.push(
+  ...Array.from({ length: 14 }, (_, index) => reserveTractor(index)),
+  ...Array.from({ length: 14 }, (_, index) => reserveTanker(index))
+)
+
 export const vehiclesCollection: CollectionDefinition<VehicleRow> = {
   name: 'vehicles',
   seed: () =>

@@ -165,14 +165,13 @@ const afterIncident = async () => {
 
 const expanded = ref({ loading: true, deliveries: true, incidents: true })
 
-/* ---- The ribbon of the document: Valider..., Imprimer | Signaler un incident ---- */
+/* ---- The ribbon of the document: Imprimer, Signaler un incident, Valider... (primary last) ---- */
 interface BonAction {
   key: string
   label: string
   icon: typeof Printer
-  group: 'main' | 'incident'
   primary?: boolean
-  danger?: boolean
+  alert?: boolean
   hidden?: boolean
   run: () => void
 }
@@ -193,19 +192,9 @@ const actions = computed<BonAction[]>(() => {
     bon.kind === 'unitary' || !!note.value?.deliveries.some((delivery) => delivery.state === 'open')
   return [
     {
-      key: 'validate',
-      label: t('dispatching.bon.validateEllipsis'),
-      icon: PackageCheck,
-      group: 'main',
-      primary: true,
-      hidden: !canConfirm,
-      run: startValidate
-    },
-    {
       key: 'print',
       label: t('planning.pickup.print'),
       icon: Printer,
-      group: 'main',
       // The guide prints from the tour: Imprimer leads to the card of the tour, where Imprimer BEs,
       // Imprimer BLs are. A bon outside a tour has no print of its own.
       hidden: bon.kind !== 'tour' || !bon.tourNo,
@@ -219,9 +208,17 @@ const actions = computed<BonAction[]>(() => {
       key: 'incident',
       label: t('dispatching.bon.incident'),
       icon: AlertTriangle,
-      group: 'incident',
+      alert: true,
       hidden: !open || !hasOpenDelivery,
       run: () => ((saveError.value = null), (reporting.value = true))
+    },
+    {
+      key: 'validate',
+      label: t('dispatching.bon.validateEllipsis'),
+      icon: PackageCheck,
+      primary: true,
+      hidden: !canConfirm,
+      run: startValidate
     }
   ].filter((action) => !action.hidden) as BonAction[]
 })
@@ -231,7 +228,9 @@ const buttonClass =
 const styleOf = (action: BonAction) =>
   action.primary
     ? 'font-medium text-primary-foreground bg-primary border-primary hover:opacity-90'
-    : 'text-card-foreground border-border hover:bg-accent'
+    : action.alert
+      ? 'text-alert-outline border-alert-outline bg-card hover:bg-red-50'
+      : 'text-card-foreground border-border hover:bg-accent'
 
 /* ---- Sections: what is loaded, the deliveries, the incidents ---- */
 const loadingRows = computed(() =>
@@ -334,26 +333,19 @@ const showActions = computed(() => !!item.value && !isEditMode.value && !isFormD
     </template>
 
     <template v-if="showActions && actions.length" #action-buttons>
-      <div class="flex flex-wrap items-center gap-2" data-testid="bon-actions">
-        <template v-for="(action, index) in actions" :key="action.key">
-          <span
-            v-if="index > 0 && actions[index - 1]!.group !== action.group"
-            class="w-px h-6 bg-border mx-1"
-            aria-hidden="true"
-          />
-          <div class="relative">
-            <button
-              type="button"
-              :class="[buttonClass, styleOf(action)]"
-              :disabled="busy"
-              :data-testid="`bon-${action.key}`"
-              @click="action.run()"
-            >
-              <component :is="action.icon" class="w-4 h-4" />
-              {{ action.label }}
-            </button>
-          </div>
-        </template>
+      <div class="contents" data-testid="bon-actions">
+        <button
+          v-for="action in actions"
+          :key="action.key"
+          type="button"
+          :class="[buttonClass, styleOf(action)]"
+          :disabled="busy"
+          :data-testid="`bon-${action.key}`"
+          @click="action.run()"
+        >
+          <component :is="action.icon" class="w-4 h-4" />
+          {{ action.label }}
+        </button>
       </div>
     </template>
 

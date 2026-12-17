@@ -80,7 +80,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown))
 
           <div
             v-if="saveError"
-            class="mt-3 px-4 py-2 bg-destructive/10 border border-destructive/30 rounded text-sm text-destructive flex items-center gap-2"
+            class="mt-3 px-1 py-1 text-sm text-destructive flex items-center gap-2"
           >
             <CircleAlert class="w-4 h-4 shrink-0" />
             {{ saveError }}

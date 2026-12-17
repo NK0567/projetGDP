@@ -53,14 +53,14 @@ const lineColumns = computed<SubListColumn[]>(() => [
   { sortKey: 'article', label: t('dispatching.bon.line.article') },
   { sortKey: 'product', label: t('dispatching.bon.line.product') },
   { sortKey: 'toPickUp', label: t('dispatching.bon.line.toPickUp'), align: 'right' },
-  { sortKey: 'pickedUp', label: t('dispatching.bon.line.pickedUp') },
-  { sortKey: 'volume15', label: t('dispatching.bon.line.volume15') },
+  { sortKey: 'pickedUp', label: `${t('dispatching.bon.line.pickedUp')} *` },
+  { sortKey: 'volume15', label: `${t('dispatching.bon.line.volume15')} *` },
   { sortKey: 'toDeliver', label: t('dispatching.bon.line.toDeliver'), align: 'right' },
   { sortKey: 'toInvoice', label: t('dispatching.bon.line.toInvoice'), align: 'right' },
   { sortKey: 'shipped', label: t('dispatching.bon.line.shipped'), align: 'right' },
   { sortKey: 'unit', label: t('dispatching.bon.line.unit') },
-  { sortKey: 'temperature', label: t('dispatching.bon.line.temperature') },
-  { sortKey: 'density', label: t('dispatching.bon.line.density') }
+  { sortKey: 'temperature', label: `${t('dispatching.bon.line.temperature')} *` },
+  { sortKey: 'density', label: `${t('dispatching.bon.line.density')} *` }
 ])
 const lineRows = computed(() => [
   {
@@ -105,7 +105,7 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
       :summary="[initialData.no, initialData.products]"
     >
       <div class="space-y-3 min-w-0">
-        <BaseFormField :label="t('dispatching.bon.depot')">
+        <BaseFormField :label="t('dispatching.bon.depot')" required>
           <ReferenceLookup
             v-model="draft.depotSiteNo"
             reference-key="depotSites"
@@ -131,7 +131,10 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
             class="bg-muted opacity-60"
           />
         </BaseFormField>
-        <BaseFormField :label="t('dispatching.bon.plate')">
+        <BaseFormField
+          :label="t('dispatching.bon.plate')"
+          :required="initialData.kind === 'unitary'"
+        >
           <ReferenceLookup
             v-if="initialData.kind === 'unitary'"
             :model-value="draft.vehicleNo"
@@ -212,7 +215,7 @@ const number = (value: unknown) => (value === '' || value === null ? null : Numb
           <BaseFormField :label="t('dispatching.bon.customsRegime')">
             <FormInput v-model="draft.customsRegime" :maxlength="40" :disabled="disabled" />
           </BaseFormField>
-          <BaseFormField :label="t('dispatching.bon.bslNo')">
+          <BaseFormField :label="t('dispatching.bon.bslNo')" required>
             <FormInput
               v-model="draft.bslNo"
               :maxlength="40"

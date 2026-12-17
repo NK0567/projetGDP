@@ -346,7 +346,6 @@ async function apply() {
     :open="open && asking"
     :title="t('dispatching.bon.incident.cancelTitle')"
     :message="t('dispatching.bon.incident.cancelAsk')"
-    confirm-first
     :confirm-label="t('common.yes')"
     :cancel-label="t('common.no')"
     destructive

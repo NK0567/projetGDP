@@ -135,7 +135,7 @@ async function dispatchTour() {
     dispatching.value = false
   }
 }
-/* « Revoir le dispatching » (meeting of 8 December): a dispatched tour cannot be changed; this
+/* « Rouvrir » (meeting of 8 December): a dispatched tour cannot be changed; this
  * button brings it back to « En saisie » so the plan can be edited, then dispatched again. */
 const reviewing = ref(false)
 async function reviewDispatching() {
@@ -217,7 +217,7 @@ const printing = ref<'be' | 'bl' | null>(null)
         type="button"
         class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium rounded transition disabled:opacity-50"
         :class="
-          item.status === 'dispatched'
+          canDispatch || item.status === 'dispatched'
             ? 'border border-border text-card-foreground hover:bg-accent'
             : 'text-primary-foreground bg-primary hover:opacity-90'
         "
@@ -340,7 +340,6 @@ const printing = ref<'be' | 'bl' | null>(null)
     :open="asking"
     :title="t('dispatching.tour.validate')"
     :message="t('dispatching.tour.validateAsk')"
-    confirm-first
     :confirm-label="t('common.yes')"
     :cancel-label="t('common.no')"
     :loading="validating"
@@ -353,9 +352,13 @@ const printing = ref<'be' | 'bl' | null>(null)
     :open="planning"
     :tour="item"
     :editable="canUpdate && item.status === 'entry'"
+    :can-review="canUpdate"
+    :can-validate="canValidate"
     :sidebar-items="sidebarItems"
     @select="((planning = false), goTo($event))"
     @close="planning = false"
     @changed="onPlanChanged"
+    @review="reviewDispatching"
+    @validate="asking = true"
   />
 </template>

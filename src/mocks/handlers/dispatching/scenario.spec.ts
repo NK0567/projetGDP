@@ -66,13 +66,13 @@ describe('scénario de test du dispatcheur', () => {
       await run('get', '/dispatching/bons')
     ).items
     const mine = bons.filter((b) => b.tourNo === 'TOU-0001')
-    expect(mine.length).toBeGreaterThanOrEqual(2)
+    expect(mine.length).toBeGreaterThanOrEqual(1)
     // Le dépôt confirme l'enlèvement de chaque bon de tournée.
     const follow = async () =>
       data<{ items: { no: string; followUp: string | null }[] }>(
         await run('get', '/planning/delivery-requests', undefined, { pageSize: 100 })
-      ).items.filter((item) => ['DL-2026-0020', 'DL-2026-0021'].includes(item.no))
-    expect((await follow()).map((item) => item.followUp)).toEqual(['planned', 'planned'])
+      ).items.filter((item) => ['DL-2026-0020', 'DL-2026-0021', 'DL-2026-0035'].includes(item.no))
+    expect((await follow()).map((item) => item.followUp)).toEqual(['planned', 'planned', 'planned'])
     for (const vehicle of after.vehicles) {
       if (!vehicle.orderNo) continue
       const base = `/planning/transport-orders/${vehicle.orderNo}/pickup-note`
@@ -104,7 +104,11 @@ describe('scénario de test du dispatcheur', () => {
       expect(done.status).toBe(200)
     }
     // Every bon confirmed by the depot closes its deliveries: the follow-up reads « Livré ».
-    expect((await follow()).map((item) => item.followUp)).toEqual(['delivered', 'delivered'])
+    expect((await follow()).map((item) => item.followUp)).toEqual([
+      'delivered',
+      'delivered',
+      'delivered'
+    ])
   })
 
   it('TOU-0002 : mélange refusé dans un compartiment, puis plan valide', async () => {
@@ -112,9 +116,11 @@ describe('scénario de test du dispatcheur', () => {
       await run('get', '/dispatching/tours/TOU-0002')
     )
     const veh = t.vehicles[0]!.vehicleNo
-    // Dispatched: locked until « Revoir le dispatching ».
+    // Dispatched: locked until « Rouvrir ».
     expect((await run('put', '/dispatching/tours/TOU-0002/plan', { entries: [] })).status).toBe(409)
     expect((await run('post', '/dispatching/tours/TOU-0002/review', {})).status).toBe(200)
+    // A second order, from another customer, joins the tour (the demo tour holds only one).
+    server.db.tours.update('TOU-0002', { requestNos: ['DL-2026-0022', 'DL-2026-0035'] })
     const mix = await run('put', '/dispatching/tours/TOU-0002/plan', {
       entries: [
         {
@@ -127,7 +133,7 @@ describe('scénario de test du dispatcheur', () => {
         {
           vehicleNo: veh,
           compartmentNo: 1,
-          requestNo: 'DL-2026-0023',
+          requestNo: 'DL-2026-0035',
           requestLineNo: 1,
           quantity: 6000
         }
@@ -144,9 +150,34 @@ describe('scénario de test du dispatcheur', () => {
       validUntil: '2026-09-10',
       region: 'Analamanga',
       requestNos: ['DL-2026-0028'],
-      vehicles: [{ vehicleNo: 'VEH-007', trailerNo: 'VEH-021' }]
+      vehicles: [{ vehicleNo: 'VEH-007', trailerNo: 'VEH-027' }]
     })
-    expect([201, 200, 422]).toContain(created.status)
+    expect([201, 200, 409, 422]).toContain(created.status)
+  })
+
+  it('un véhicule ou un conducteur d’une tournée en cours n’est plus offert ni accepté', async () => {
+    const first = data<{ vehicles: { vehicleNo: string; trailerNo: string; driverNo: string }[] }>(
+      await run('get', '/dispatching/tours/TOU-0001')
+    ).vehicles[0]!
+    const options = data<{ vehicles: { no: string }[]; drivers: { no: string }[] }>(
+      await run('get', '/dispatching/tours/options')
+    )
+    expect(options.vehicles.map((v) => v.no)).not.toContain(first.vehicleNo)
+    expect(options.vehicles.map((v) => v.no)).not.toContain(first.trailerNo)
+    expect(options.drivers.map((d) => d.no)).not.toContain(first.driverNo)
+    // La tournée elle-même garde ses véhicules et ses conducteurs dans ses listes.
+    const own = data<{ vehicles: { no: string }[]; drivers: { no: string }[] }>(
+      await run('get', '/dispatching/tours/options', undefined, { except: 'TOU-0001' })
+    )
+    expect(own.vehicles.map((v) => v.no)).toContain(first.vehicleNo)
+    expect(own.drivers.map((d) => d.no)).toContain(first.driverNo)
+    const refused = await run('post', '/dispatching/tours', {
+      depotSiteNo: 'DEP-ALR',
+      loadingDate: '2026-09-09',
+      requestNos: [],
+      vehicles: [{ vehicleNo: first.vehicleNo, trailerNo: first.trailerNo, driverNo: null }]
+    })
+    expect(refused.status).toBe(409)
   })
 
   it('bons unitaires : créer, saisir, confirmer, incident', async () => {

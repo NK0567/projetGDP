@@ -8,6 +8,8 @@ import { useFormValidationUi } from '@/composables/useFormValidationUi'
 import { useReferenceStore } from '@/stores/referenceStore'
 import { useUserStore } from '@/stores/user'
 import ListTools from '@/components/shared/ListTools.vue'
+import TourHistory from './TourHistory.vue'
+import { fitOf, rankByFit } from '../domain/vehicleFit'
 import TourAddRequestsDialog from './TourAddRequestsDialog.vue'
 import TourIssues from './TourIssues.vue'
 import { formatDate, formatNumber } from '@/utils/format'
@@ -65,6 +67,7 @@ const expandedSections = ref({
   general: true,
   requests: true,
   vehicles: true,
+  history: false,
   audit: false
 })
 const { hasValidationError } = useFormValidationUi({
@@ -93,13 +96,16 @@ const knownRequests = computed<RequestRow[]>(() => {
     if (!known.has(line.requestNo)) {
       known.set(line.requestNo, {
         no: line.requestNo,
+        ordererNo: line.ordererNo,
         recipientName: line.recipientName,
+        deliveryPointNo: line.deliveryPointNo,
         deliveryPointName: line.deliveryPointName,
-        region: '',
+        region: line.region,
         desiredDate: line.desiredDate,
         quantityL: line.quantity,
         status: 'pending',
-        summary: `${line.productName} ${formatNumber(line.quantity)} ${line.unit}`
+        summary: `${line.productName} ${formatNumber(line.quantity)} ${line.unit}`,
+        lines: []
       })
     }
   }
@@ -129,14 +135,14 @@ function addRequests(nos: string[]) {
 const showRequestFilter = ref(false)
 const filterRecipient = ref('')
 const filterPoint = ref('')
-const filterProduct = ref('')
 const hiddenColumns = ref<string[]>([])
 const requestColumns = computed(() => [
-  { key: 'pump', label: t('dispatching.tour.col.pump') },
+  { key: 'ordererNo', label: t('dispatching.tour.col.ordererNo') },
+  { key: 'recipient', label: t('dispatching.tour.col.customerName') },
+  { key: 'deliveryPoint', label: t('dispatching.tour.col.recipientCode') },
   { key: 'desiredDate', label: t('dispatching.tour.col.desiredDate') },
-  { key: 'recipient', label: t('dispatching.tour.col.recipient') },
-  { key: 'deliveryPoint', label: t('dispatching.tour.col.deliveryPoint') },
-  { key: 'summary', label: t('dispatching.tour.col.summary') }
+  { key: 'region', label: t('dispatching.tour.col.managementCentre') },
+  { key: 'pump', label: t('dispatching.tour.col.pump') }
 ])
 const shown = (key: string) => !hiddenColumns.value.includes(key)
 const toggleColumn = (key: string) =>
@@ -149,8 +155,7 @@ const visibleRequests = computed(() =>
   listed.value.filter(
     (request) =>
       has(request.recipientName, filterRecipient.value) &&
-      has(request.deliveryPointName, filterPoint.value) &&
-      has(request.summary, filterProduct.value)
+      has(request.deliveryPointNo, filterPoint.value)
   )
 )
 const visibleTotal = computed(() =>
@@ -159,17 +164,21 @@ const visibleTotal = computed(() =>
 function exportRequests() {
   const head = [
     t('dispatching.tour.col.requestNo'),
+    t('dispatching.tour.col.ordererNo'),
+    t('dispatching.tour.col.customerName'),
+    t('dispatching.tour.col.recipientCode'),
     t('dispatching.tour.col.desiredDate'),
-    t('dispatching.tour.col.recipient'),
-    t('dispatching.tour.col.deliveryPoint'),
-    t('dispatching.tour.col.summary')
+    t('dispatching.tour.col.managementCentre'),
+    t('dispatching.tour.col.pump')
   ]
   const rows = visibleRequests.value.map((request) => [
     request.no,
-    request.desiredDate ?? '',
+    request.ordererNo,
     request.recipientName,
-    request.deliveryPointName,
-    request.summary
+    request.deliveryPointNo,
+    request.desiredDate ?? '',
+    request.region,
+    pumpOf(request.no) ? t('common.yes') : t('common.no')
   ])
   const csv = [head, ...rows]
     .map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(';'))
@@ -185,8 +194,26 @@ const minusButton =
 /* The orders of the list: same component as the trucks and the order lines. */
 const requestListColumns = computed<SubListColumn[]>(() => [
   { sortKey: 'no', label: t('dispatching.tour.col.requestNo') },
-  ...(shown('pump')
-    ? [{ sortKey: 'pump', label: t('dispatching.tour.col.pump'), formatter: () => '' }]
+  ...(shown('ordererNo')
+    ? [{ sortKey: 'ordererNo', label: t('dispatching.tour.col.ordererNo') }]
+    : []),
+  ...(shown('recipient')
+    ? [
+        {
+          sortKey: 'recipient',
+          field: 'recipientName',
+          label: t('dispatching.tour.col.customerName')
+        }
+      ]
+    : []),
+  ...(shown('deliveryPoint')
+    ? [
+        {
+          sortKey: 'deliveryPoint',
+          field: 'deliveryPointNo',
+          label: t('dispatching.tour.col.recipientCode')
+        }
+      ]
     : []),
   ...(shown('desiredDate')
     ? [
@@ -197,25 +224,12 @@ const requestListColumns = computed<SubListColumn[]>(() => [
         }
       ]
     : []),
-  ...(shown('recipient')
-    ? [
-        {
-          sortKey: 'recipient',
-          field: 'recipientName',
-          label: t('dispatching.tour.col.recipient')
-        }
-      ]
+  ...(shown('region')
+    ? [{ sortKey: 'region', label: t('dispatching.tour.col.managementCentre') }]
     : []),
-  ...(shown('deliveryPoint')
-    ? [
-        {
-          sortKey: 'deliveryPoint',
-          field: 'deliveryPointName',
-          label: t('dispatching.tour.col.deliveryPoint')
-        }
-      ]
-    : []),
-  ...(shown('summary') ? [{ sortKey: 'summary', label: t('dispatching.tour.col.summary') }] : [])
+  ...(shown('pump')
+    ? [{ sortKey: 'pump', label: t('dispatching.tour.col.pump'), formatter: () => '' }]
+    : [])
 ])
 const requestRows = computed(() =>
   visibleRequests.value.map((request) => ({ ...request, pump: pumpOf(request.no) }))
@@ -327,46 +341,54 @@ function chooseTractor(no: string) {
   const chosen = options.value?.vehicles.find((item) => item.no === no)
   if (!chosen) return
   const coupled = options.value?.vehicles.find((item) => item.no === chosen.coupledTrailerNo)
-  vehicleDraft.value.trailerNo = coupled?.tanker ? coupled.no : null
-  vehicleDraft.value.driverNo = chosen.assignedDriverNo
+  // What another line of this tour already holds is not brought along.
+  vehicleDraft.value.trailerNo =
+    coupled?.tanker && !takenVehicles.value.includes(coupled.no) ? coupled.no : null
+  vehicleDraft.value.driverNo =
+    chosen.assignedDriverNo && !takenDrivers.value.includes(chosen.assignedDriverNo)
+      ? chosen.assignedDriverNo
+      : null
 }
-/* Meetings: choosing a truck only offers those whose capacity covers the litres of the chosen
- * orders that the other trucks of the tour do not carry yet. */
-const orderedL = computed(() =>
-  draft.requestNos.reduce(
-    (sum, no) => sum + (knownRequests.value.find((request) => request.no === no)?.quantityL ?? 0),
-    0
+/* Meeting of 14 December: the orders come before the trucks so that the trucks are offered by fit.
+ * The ones whose compartments, in litres, match what is ordered come first, so that the fewest
+ * compartments leave empty. What the other trucks of the tour already carry is taken off. */
+const orderedLines = computed(() =>
+  draft.requestNos.flatMap(
+    (no) => knownRequests.value.find((request) => request.no === no)?.lines ?? []
   )
 )
-const remainingL = computed(() => {
-  const carried = draft.vehicles
+const optionVehicle = (no: string | null | undefined) =>
+  options.value?.vehicles.find((item) => item.no === no)
+/* The compartments a line of the tour loads: the ones of its trailer, else of its tractor. */
+const compartmentsOfLine = (line: TourVehicleInput) =>
+  optionVehicle(line.trailerNo)?.compartments ?? optionVehicle(line.vehicleNo)?.compartments ?? []
+const linesLeft = computed(() =>
+  draft.vehicles
     .filter((_, index) => index !== editIndex.value)
     .reduce(
-      (sum, vehicle) =>
-        sum +
-        (options.value?.vehicles.find((item) => item.no === vehicle.vehicleNo)?.capacityL ?? 0),
-      0
+      (left, vehicle) => fitOf(compartmentsOfLine(vehicle), left).residual,
+      orderedLines.value
     )
-  return Math.max(0, orderedL.value - carried)
+)
+const tractorOrder = computed(() =>
+  rankByFit(
+    tractors.value.map((item) => ({ no: item.no, compartments: item.compartments })),
+    linesLeft.value
+  )
+)
+const trailerOrder = computed(() =>
+  rankByFit(
+    trailers.value.map((item) => ({ no: item.no, compartments: item.compartments })),
+    linesLeft.value
+  )
+)
+/* What the combination being chosen leaves empty and still to deliver, shown under the choice. */
+const chosenFit = computed(() => {
+  if (!orderedLines.value.length || !vehicleDraft.value.vehicleNo) return null
+  // A tractor alone has no compartments: nothing to say until its tanker is chosen.
+  const compartments = compartmentsOfLine(vehicleDraft.value)
+  return compartments.length ? fitOf(compartments, linesLeft.value) : null
 })
-/* Meetings: the trucks whose capacity is closest to the litres still to load come first, those
- * that cover them (closest first), then those slightly smaller (closest first). Every truck stays
- * offered, since a partial delivery is possible; a tractor without tanker, whose load depends on
- * the trailer chosen next, comes last. */
-const byClosestCapacity = (list: TourOptionsApi['vehicles']) => {
-  const need = remainingL.value
-  const sized = list.filter((item) => item.capacityL > 0)
-  const covering = sized
-    .filter((item) => item.capacityL >= need)
-    .sort((a, b) => a.capacityL - b.capacityL)
-  const smaller = sized
-    .filter((item) => item.capacityL < need)
-    .sort((a, b) => b.capacityL - a.capacityL)
-  const unknown = list.filter((item) => item.capacityL <= 0)
-  return [...covering, ...smaller, ...unknown].map((item) => item.no)
-}
-const tractorOrder = computed(() => byClosestCapacity(tractors.value))
-const trailerOrder = computed(() => byClosestCapacity(trailers.value))
 /* The lists offer every vehicle; the ones that may not go out (immobilized, out of service) are hidden. */
 const referenceStore = useReferenceStore()
 const unusable = (key: string, usable: { no: string }[]) =>
@@ -374,6 +396,14 @@ const unusable = (key: string, usable: { no: string }[]) =>
     .getItems(key)
     .map((item) => item.code)
     .filter((code) => !usable.some((item) => item.no === code))
+/* A truck, a trailer or a driver already taken by another line of this tour leaves the lists. */
+const otherLines = computed(() => draft.vehicles.filter((_, index) => index !== editIndex.value))
+const takenVehicles = computed(() =>
+  otherLines.value.flatMap((line) => [line.vehicleNo, line.trailerNo ?? ''].filter(Boolean))
+)
+const takenDrivers = computed(() =>
+  otherLines.value.flatMap((line) => (line.driverNo ? [line.driverNo] : []))
+)
 const alreadyChosen = computed(() =>
   draft.vehicles.some(
     (vehicle, index) =>
@@ -412,6 +442,10 @@ defineExpose({ ...expose, isComplete })
       :summary="[draft.description]"
     >
       <div class="space-y-3 min-w-0">
+        <!-- Filled by the application, never typed: shown greyed. -->
+        <BaseFormField :label="t('dispatching.tour.idTour')">
+          <FormInput :model-value="initialData.no ?? ''" class="bg-muted opacity-60" disabled />
+        </BaseFormField>
         <BaseFormField
           field="depotSiteNo"
           :label="t('dispatching.tour.depot')"
@@ -440,15 +474,6 @@ defineExpose({ ...expose, isComplete })
         <BaseFormField :label="t('dispatching.tour.description')">
           <FormInput v-model="draft.description" :maxlength="120" :disabled="disabled" />
         </BaseFormField>
-        <BaseFormField :label="t('dispatching.tour.region')">
-          <ReferenceLookup
-            v-model="draft.region"
-            reference-key="planningRegions"
-            :modal-title="t('dispatching.tour.region')"
-            :placeholder="t('dispatching.tour.allRegions')"
-            :disabled="disabled"
-          />
-        </BaseFormField>
       </div>
       <div class="space-y-3 min-w-0">
         <!-- Filled by the application, never typed: shown greyed. -->
@@ -468,6 +493,13 @@ defineExpose({ ...expose, isComplete })
         </BaseFormField>
         <BaseFormField :label="t('dispatching.tour.validUntil')">
           <DateFormInput v-model="draft.validUntil" :disabled="disabled" />
+        </BaseFormField>
+        <BaseFormField :label="t('dispatching.tour.statusField')">
+          <FormInput
+            :model-value="t(`dispatching.tour.status.${initialData.status ?? 'entry'}`)"
+            class="bg-muted opacity-60"
+            disabled
+          />
         </BaseFormField>
         <template v-if="totals">
           <BaseFormField :label="t('dispatching.tour.toDeliverL')">
@@ -494,15 +526,12 @@ defineExpose({ ...expose, isComplete })
       :summary="[summaryRequests]"
     >
       <div class="xl:col-span-2 min-w-0 space-y-2" data-testid="tour-requests">
-        <div v-if="showRequestFilter" class="grid gap-2 sm:grid-cols-3">
-          <BaseFormField :label="t('dispatching.tour.col.recipient')">
+        <div v-if="showRequestFilter" class="grid gap-2 sm:grid-cols-2">
+          <BaseFormField :label="t('dispatching.tour.col.customerName')">
             <FormInput v-model="filterRecipient" />
           </BaseFormField>
-          <BaseFormField :label="t('dispatching.tour.col.deliveryPoint')">
+          <BaseFormField :label="t('dispatching.tour.col.recipientCode')">
             <FormInput v-model="filterPoint" />
-          </BaseFormField>
-          <BaseFormField :label="t('dispatching.tour.col.summary')">
-            <FormInput v-model="filterProduct" />
           </BaseFormField>
         </div>
         <!-- One list component for the orders, the trucks and the order lines: search with its
@@ -643,6 +672,17 @@ defineExpose({ ...expose, isComplete })
       </div>
     </FormSection>
 
+    <FormSection
+      v-if="!isNew"
+      v-model:open="expandedSections.history"
+      :title="t('dispatching.tour.form.history')"
+      :summary="[]"
+    >
+      <div class="xl:col-span-2 min-w-0">
+        <TourHistory :events="initialData.events ?? []" />
+      </div>
+    </FormSection>
+
     <AuditFormSection v-if="!isNew" v-model:open="expandedSections.audit" :record="initialData" />
 
     <TourAddRequestsDialog
@@ -673,10 +713,18 @@ defineExpose({ ...expose, isComplete })
             reference-key="motorizedVehicles"
             :modal-title="t('dispatching.tour.vehicle')"
             detail-path="/fleet/vehicles"
-            :exclude-codes="unusable('motorizedVehicles', tractors)"
+            :exclude-codes="[...unusable('motorizedVehicles', tractors), ...takenVehicles]"
             :order-codes="tractorOrder"
             @update:model-value="chooseTractor"
           />
+          <p v-if="chosenFit" class="mt-1 text-xs text-muted-foreground" data-testid="vehicle-fit">
+            {{
+              t('dispatching.tour.fitHint', {
+                empty: formatNumber(chosenFit.emptyL),
+                left: formatNumber(chosenFit.unplacedL)
+              })
+            }}
+          </p>
         </BaseFormField>
         <BaseFormField :label="t('dispatching.tour.driver')">
           <ReferenceLookup
@@ -685,6 +733,7 @@ defineExpose({ ...expose, isComplete })
             :modal-title="t('dispatching.tour.driver')"
             detail-path="/fleet/drivers"
             :placeholder="t('dispatching.tour.noDriver')"
+            :exclude-codes="[...unusable('drivers', options?.drivers ?? []), ...takenDrivers]"
             @update:model-value="vehicleDraft.driverNo = $event || null"
           />
         </BaseFormField>
@@ -695,7 +744,7 @@ defineExpose({ ...expose, isComplete })
             :modal-title="t('dispatching.tour.trailer')"
             detail-path="/fleet/vehicles"
             :placeholder="t('dispatching.tour.noTrailer')"
-            :exclude-codes="unusable('trailers', trailers)"
+            :exclude-codes="[...unusable('trailers', trailers), ...takenVehicles]"
             :order-codes="trailerOrder"
             @update:model-value="vehicleDraft.trailerNo = $event || null"
           />

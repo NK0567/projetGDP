@@ -3,7 +3,6 @@ import {
   deliveryRequestStatus,
   requestLines
 } from '@/modules/planning/delivery-requests/domain/deliveryRequest'
-import { forbiddenTogether } from '@/modules/planning/product-compatibilities/domain/productCompatibility'
 import {
   loadFill,
   loadIssue,
@@ -148,18 +147,6 @@ function judge(
       )
       break
     }
-  }
-  const [rule] = forbiddenTogether(
-    db.productCompatibilities.all(),
-    lines.map((line) => line.productNo)
-  )
-  if (rule) {
-    issues.push(
-      localize(language, PLANNING_MESSAGES.orderProductsIncompatible, {
-        productA: db.products.find(rule.productANo)?.name ?? rule.productANo,
-        productB: db.products.find(rule.productBNo)?.name ?? rule.productBNo
-      })
-    )
   }
   const served = serving(db, combination.vehicleNo, combination.trailerNo)
   const place = pointIssue(

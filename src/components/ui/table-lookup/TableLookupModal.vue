@@ -339,17 +339,17 @@ watch(
             <div class="flex items-center gap-3">
               <button
                 type="button"
-                class="px-5 py-1.5 text-sm font-medium bg-primary text-primary-foreground rounded hover:opacity-90 transition"
-                @click="confirmSelection"
-              >
-                {{ t('common.confirm') }}
-              </button>
-              <button
-                type="button"
                 class="px-5 py-1.5 text-sm font-medium border border-border rounded text-card-foreground hover:bg-accent transition"
                 @click="cancel"
               >
                 {{ t('common.cancel') }}
+              </button>
+              <button
+                type="button"
+                class="px-5 py-1.5 text-sm font-medium bg-primary text-primary-foreground rounded hover:opacity-90 transition"
+                @click="confirmSelection"
+              >
+                {{ t('common.confirm') }}
               </button>
             </div>
           </div>

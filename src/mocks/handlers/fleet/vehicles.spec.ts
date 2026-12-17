@@ -51,7 +51,7 @@ describe('vehicle creation', () => {
     })
     expect(response.status).toBe(201)
     const created = response.data.data as VehicleApi
-    expect(created).toMatchObject({ no: 'VEH-028', plate: '4031 TBA', vin: 'LZGJTR2024099' })
+    expect(created).toMatchObject({ no: 'VEH-056', plate: '4031 TBA', vin: 'LZGJTR2024099' })
     expect(created.odometerReadings).toHaveLength(1)
   })
 
@@ -170,7 +170,7 @@ describe('reference guards', () => {
   it('freezes the structure of a vehicle type in use and keeps it from deletion', async () => {
     const types = (await call(server, 'get', '/fleet/vehicle-types', { as: 'FLT001' })).data
       .data as { items: VehicleTypeApi[] }
-    expect(types.items.find((type) => type.no === 'TRACTOR')?.vehicleCount).toBe(10)
+    expect(types.items.find((type) => type.no === 'TRACTOR')?.vehicleCount).toBe(24)
 
     const change = await call(server, 'patch', '/fleet/vehicle-types/TRACTOR', {
       as: 'FLT001',

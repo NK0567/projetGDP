@@ -33,7 +33,6 @@ export interface PlanEntry {
 
 export type TourIssue = (
   | { code: 'overCapacity'; quantityL: number; capacityL: number }
-  | { code: 'incompatible'; plate: string; productA: string; productB: string }
   | {
       code: 'compartmentRule'
       plate: string
@@ -66,8 +65,11 @@ export interface TourVehicleApi extends TourVehicleInput {
 export interface TourRequestLineApi {
   requestNo: string
   requestLineNo: number
+  ordererNo: string
   recipientName: string
+  deliveryPointNo: string
   deliveryPointName: string
+  region: string
   desiredDate: string
   productNo: string
   productName: string
@@ -110,10 +112,28 @@ export interface TourApi {
   quantityL?: number
   capacityL?: number
   plates?: string
+  events: TourEventApi[]
   createdAt: string
   createdBy: string
   modifiedAt: string
   modifiedBy: string
+}
+
+export type TourEventKind =
+  | 'created'
+  | 'updated'
+  | 'loaded'
+  | 'emptied'
+  | 'dispatched'
+  | 'reopened'
+  | 'validated'
+
+/** One line of the history of a tour: who did what, and when. */
+export interface TourEventApi {
+  at: string
+  by: string
+  kind: TourEventKind
+  detail: string
 }
 
 export interface TourOptionsApi {
@@ -121,7 +141,9 @@ export interface TourOptionsApi {
   regions: string[]
   requests: {
     no: string
+    ordererNo: string
     recipientName: string
+    deliveryPointNo: string
     deliveryPointName: string
     region: string
     desiredDate: string
@@ -130,6 +152,8 @@ export interface TourOptionsApi {
     /** « En attente », or « Planifiée » when another tour already carries a part. */
     status: 'pending' | 'planned'
     summary: string
+    /** What is left to load of each product line, in litres: what the compartments are matched to. */
+    lines: { family: string; litres: number }[]
   }[]
   vehicles: {
     no: string
@@ -144,6 +168,8 @@ export interface TourOptionsApi {
     assignedDriverNo: string | null
     /** Litres the vehicle loads with its coupled tanker. */
     capacityL: number
+    /** Its compartments, with its coupled tanker for a tractor: the vehicles are offered by fit. */
+    compartments: { volumeL: number; families: string[] }[]
   }[]
   drivers: { no: string; name: string }[]
   routes: { no: string; name: string }[]

@@ -323,10 +323,7 @@ onMounted(async () => {
           {{ t('selfService.checklist.sign', { name: store.profile.fullName }) }}
         </label>
 
-        <p
-          v-if="blocking"
-          class="bg-destructive/10 text-destructive rounded px-3 py-2 text-sm flex items-start gap-2"
-        >
+        <p v-if="blocking" class="text-destructive text-sm flex items-start gap-2">
           <TriangleAlert class="w-4 h-4 mt-0.5 shrink-0" />
           {{ t('selfService.checklist.blockingAnomaly') }}
         </p>

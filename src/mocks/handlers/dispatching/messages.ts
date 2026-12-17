@@ -22,8 +22,16 @@ export const DISPATCHING_MESSAGES = {
     en: 'Tour validated. Use the notes to change it.'
   },
   tourDispatchedLocked: {
-    fr: 'Tournée dispatchée. Cliquez sur « Revoir le dispatching » pour la modifier.',
-    en: 'Tour dispatched. Click "Review dispatching" to change it.'
+    fr: 'Tournée dispatchée. Cliquez sur « Rouvrir » pour la modifier.',
+    en: 'Tour dispatched. Click "Reopen" to change it.'
+  },
+  tourVehicleTaken: {
+    fr: '{plate} est déjà dans une tournée en cours.',
+    en: '{plate} is already in a tour in progress.'
+  },
+  tourDriverTaken: {
+    fr: '{driver} est déjà dans une tournée en cours.',
+    en: '{driver} is already in a tour in progress.'
   },
   tourNotReviewable: {
     fr: 'Seule une tournée dispatchée peut être revue.',
@@ -108,10 +116,6 @@ export const DISPATCHING_MESSAGES = {
   tourCompartmentContent: {
     fr: '{plate}, compartiment {compartment} : un seul {what}. Choisissez un autre compartiment.',
     en: '{plate}, compartment {compartment}: one {what} only. Choose another compartment.'
-  },
-  tourIncompatible: {
-    fr: '{productA} et {productB} sont incompatibles sur {plate}. Séparez-les.',
-    en: '{productA} and {productB} are incompatible on {plate}. Separate them.'
   },
   tourEquipment: {
     fr: '{point} exige {equipment}, absent de {plate}. Choisissez un autre véhicule.',

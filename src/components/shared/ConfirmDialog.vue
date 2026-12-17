@@ -13,7 +13,6 @@ withDefaults(
     cancelLabel?: string
     destructive?: boolean
     /** Puts the confirm button before the cancel one, as « Oui » then « Non » in the delivery guide. */
-    confirmFirst?: boolean
     /** Only the confirm button, for a message the person just acknowledges with « OK ». */
     hideCancel?: boolean
     loading?: boolean
@@ -74,12 +73,7 @@ const emit = defineEmits<{
           <slot />
         </div>
 
-        <div
-          :class="[
-            'flex gap-3 mt-4 shrink-0',
-            confirmFirst ? 'flex-row-reverse justify-start' : 'justify-end'
-          ]"
-        >
+        <div class="flex justify-end gap-3 mt-4 shrink-0">
           <button
             v-if="!hideCancel"
             @click="emit('cancel')"

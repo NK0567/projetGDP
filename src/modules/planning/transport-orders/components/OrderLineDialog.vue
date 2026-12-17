@@ -91,7 +91,7 @@ function confirm() {
   >
     <div class="space-y-3">
       <template v-if="action === 'declare'">
-        <p class="text-sm text-muted-foreground">
+        <p class="text-sm text-info">
           {{ t('planning.transportOrders.lines.declareHint', facts) }}
         </p>
         <BaseFormField

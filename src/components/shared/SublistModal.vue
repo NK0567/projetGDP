@@ -433,18 +433,18 @@ watch(
             <div class="flex items-center gap-3">
               <button
                 type="button"
+                class="px-5 py-1.5 text-sm font-medium border border-border rounded text-card-foreground hover:bg-accent transition"
+                @click="cancelSelection"
+              >
+                {{ t('common.cancel') }}
+              </button>
+              <button
+                type="button"
                 class="px-5 py-1.5 text-sm font-medium bg-primary text-primary-foreground rounded hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
                 :disabled="!selectedCode"
                 @click="confirmSelection"
               >
                 {{ t('common.confirm') }}
-              </button>
-              <button
-                type="button"
-                class="px-5 py-1.5 text-sm font-medium border border-border rounded text-card-foreground hover:bg-accent transition"
-                @click="cancelSelection"
-              >
-                {{ t('common.cancel') }}
               </button>
             </div>
           </div>

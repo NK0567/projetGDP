@@ -107,7 +107,7 @@ onMounted(() => void store.fetchProfile())
 
         <p
           v-if="!store.profile.eligible && store.profile.ineligibilityReasons"
-          class="flex items-start gap-2 rounded bg-destructive/10 text-destructive px-3 py-2 text-sm"
+          class="flex items-start gap-2 text-destructive text-sm"
         >
           <TriangleAlert class="w-4 h-4 mt-0.5 shrink-0" />
           {{ t('selfService.profile.reasons', { reasons: store.profile.ineligibilityReasons }) }}

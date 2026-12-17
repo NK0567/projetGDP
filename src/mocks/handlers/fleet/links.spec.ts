@@ -121,7 +121,7 @@ describe('driver assignments', () => {
 describe('drivers', () => {
   it('lists the employees whose position drives, with availability and eligibility', async () => {
     const drivers = (await get<{ items: DriverApi[] }>('/fleet/drivers?pageSize=50')).items
-    expect(drivers).toHaveLength(15)
+    expect(drivers).toHaveLength(25)
     expect(drivers.find((driver) => driver.no === 'UCT-010')).toMatchObject({
       vehiclePlate: '4021 TBA',
       availability: 'available',

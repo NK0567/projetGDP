@@ -47,6 +47,42 @@ async function create(vehicles = ['VEH-021', 'VEH-023']) {
   return created.data.data as TourApi
 }
 
+describe('vehicles and drivers offered for a new tour', () => {
+  type Offered = {
+    vehicles: { no: string; compartments: { volumeL: number }[] }[]
+    drivers: { no: string }[]
+  }
+  const offered = async (query: Record<string, string> = {}) =>
+    (await call(server, 'get', `${BASE}/options`, { as: 'DSP001', query })).data.data as Offered
+
+  it('no longer offers the vehicles and the driver of a tour that is not over', async () => {
+    const before = await offered()
+    const driverNo = before.drivers[0]!.no
+    expect(before.vehicles.some((v) => v.no === 'VEH-021')).toBe(true)
+    const created = await send('post', BASE, {
+      ...header(['VEH-021']),
+      vehicles: [{ ...header(['VEH-021']).vehicles[0]!, driverNo }]
+    })
+    expect(created.status).toBe(200)
+    const after = await offered()
+    expect(after.vehicles.some((v) => v.no === 'VEH-021' || v.no === 'VEH-004')).toBe(false)
+    expect(after.drivers.some((d) => d.no === driverNo)).toBe(false)
+    // The tour itself keeps its own, so that it can be edited.
+    const own = await offered({ except: (created.data.data as TourApi).no })
+    expect(own.vehicles.some((v) => v.no === 'VEH-021')).toBe(true)
+    expect(own.drivers.some((d) => d.no === driverNo)).toBe(true)
+    // A second tour cannot take them either.
+    const twice = await send('post', BASE, header(['VEH-021']))
+    expect(twice.status).toBe(409)
+  })
+
+  it('gives the compartments of every vehicle so that they are offered by fit', async () => {
+    const tanker = (await offered()).vehicles.find((v) => v.no === 'VEH-021')!
+    expect(tanker.compartments.length).toBeGreaterThan(0)
+    expect(tanker.compartments.reduce((sum, c) => sum + c.volumeL, 0)).toBe(30000)
+  })
+})
+
 describe('loading preparation', () => {
   it('is created pending by the delivery manager, with the totals to compare', async () => {
     expect((await send('post', BASE, header(['VEH-021']), 'PLN001')).status).toBe(403)

@@ -364,10 +364,7 @@ function confirm() {
             <p v-if="withheld.length" class="text-xs text-muted-foreground">
               {{ t('planning.transportOrders.plan.withheld', { vehicles: withheld.join(', ') }) }}
             </p>
-            <div
-              v-if="overlaps.length"
-              class="rounded border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm"
-            >
+            <div v-if="overlaps.length" class="text-sm">
               <p class="font-medium text-destructive">
                 {{ t('planning.transportOrders.plan.overlapTitle') }}
               </p>
